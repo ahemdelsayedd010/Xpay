@@ -65,8 +65,6 @@ fun TransationItemTile(
             )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-
         // Vertical Column taking max 3 transactions!
         Column(
             modifier = Modifier.fillMaxWidth(),

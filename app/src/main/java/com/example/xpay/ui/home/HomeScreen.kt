@@ -64,7 +64,7 @@ private val sampleHomeTransactions = listOf(
 )
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen( onSeeAllClick: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -99,7 +99,10 @@ fun HomeScreen() {
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Transaction History List
-                TransationItemTile(transactions = sampleHomeTransactions)
+                TransationItemTile(
+                    title = "Transactions History",
+                    transactions = sampleHomeTransactions,
+                    onSeeAllClick = onSeeAllClick)
 
                 Spacer(modifier = Modifier.height(100.dp))
             }

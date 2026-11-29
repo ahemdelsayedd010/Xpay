@@ -96,7 +96,8 @@ private val sampleHomeTransactions = listOf(
 
 @Composable
 fun AllTransactionsScreen(
-    transactions: List<Transaction> = sampleHomeTransactions
+    transactions: List<Transaction> = sampleHomeTransactions,
+    onBackClick: () -> Unit = {}
 ) {
     Box(
         modifier = Modifier
@@ -112,11 +113,20 @@ fun AllTransactionsScreen(
                 mutableStateOf("All")
             }
 
+            val filteredTransactions = remember(selectedFilterTransactions, transactions) {
+                when (selectedFilterTransactions) {
+                    "Expenses" -> transactions.filter { !it.isIncoming }
+                    "Income" -> transactions.filter { it.isIncoming }
+                    else -> transactions
+                }
+            }
+
             AllTransactionTopBar(
                 selectedOption = selectedFilterTransactions,
-                onOptionSelected = {option ->
+                onOptionSelected = { option ->
                     selectedFilterTransactions = option
-                }
+                },
+                onBackClick = onBackClick
             )
             Spacer(modifier = Modifier.height(12.dp))
             Column(
@@ -129,7 +139,7 @@ fun AllTransactionsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    transactions.forEach { transaction ->
+                    filteredTransactions.forEach { transaction ->
                         TransactionItems(transaction)
                     }
                 }

@@ -17,6 +17,7 @@ import androidx.navigation.compose.composable
 import com.example.xpay.R
 import com.example.xpay.ui.analytics.AnalyticsScreen
 import com.example.xpay.ui.cards.CardsScreen
+import com.example.xpay.ui.components.AllTransactionsScreen
 import com.example.xpay.ui.home.HomeScreen
 import com.example.xpay.ui.settings.SettingsScreen
 
@@ -41,10 +42,10 @@ fun Navigation(navController: NavHostController) {
             popExitTransition = { ExitTransition.None }
         ) {
             composable("Home") {
-                HomeScreen()
+                HomeScreen(onSeeAllClick = { navController.navigate("AllTransactions") })
             }
             composable("Cards") {
-                CardsScreen()
+                CardsScreen(onSeeAllClick = { navController.navigate("AllTransactions") })
             }
             composable("Analytics") {
                 AnalyticsScreen()
@@ -52,6 +53,10 @@ fun Navigation(navController: NavHostController) {
             composable("Settings") {
                 SettingsScreen()
             }
+            composable("AllTransactions") {
+                AllTransactionsScreen(onBackClick = { navController.popBackStack() })
+            }
+
         }
 
         // Global Floating Bottom Navigation Bar (Optimized for instant switching)

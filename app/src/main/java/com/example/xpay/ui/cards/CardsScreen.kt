@@ -115,7 +115,9 @@ private val sampleCards = listOf(
 )
 
 @Composable
-fun CardsScreen() {
+fun CardsScreen(
+    onSeeAllClick: () -> Unit = {}
+) {
     var showAddCardSheet by remember { mutableStateOf(false) }
     var cardsList by remember { mutableStateOf(sampleCards) }
 
@@ -154,7 +156,8 @@ fun CardsScreen() {
                 // Expenditure History List
                 TransationItemTile(
                     transactions = sampleCardTransactions.filter { !it.isIncoming },
-                    title = "Expenditures"
+                    title = "Expenditures",
+                    onSeeAllClick = onSeeAllClick
                 )
 
                 Spacer(modifier = Modifier.height(100.dp))
