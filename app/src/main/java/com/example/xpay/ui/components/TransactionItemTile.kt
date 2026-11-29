@@ -38,7 +38,7 @@ import com.example.xpay.ui.theme.IncomeGreenBg
 fun TransationItemTile(
     transactions: List<Transaction>,
     modifier: Modifier = Modifier,
-    title: String = "Transaction History",
+    title: String = "",
     maxItemsToShow: Int = 3,
     onSeeAllClick: () -> Unit = {}
 ) {

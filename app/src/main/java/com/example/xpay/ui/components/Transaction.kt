@@ -1,7 +1,9 @@
 package com.example.xpay.ui.components
 
 import androidx.annotation.DrawableRes
+import androidx.compose.runtime.Immutable
 
+@Immutable
 data class Transaction(
     val id: String,
     @DrawableRes val iconId: Int,

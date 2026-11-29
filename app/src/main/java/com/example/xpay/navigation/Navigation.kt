@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,15 @@ import com.example.xpay.ui.settings.SettingsScreen
 
 @Composable
 fun Navigation(navController: NavHostController) {
+    val items = remember {
+        listOf(
+            BottomMenuContent("Home", R.drawable.ic_house_simple, R.drawable.ic_house_simple_fill),
+            BottomMenuContent("Cards", R.drawable.ic_cardholder, R.drawable.ic_cardholder_fill),
+            BottomMenuContent("Analytics", R.drawable.ic_chart_bar, R.drawable.ic_chart_bar_fill),
+            BottomMenuContent("Settings", R.drawable.ic_gear_six, R.drawable.ic_gear_six_fill),
+        )
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
@@ -46,27 +56,24 @@ fun Navigation(navController: NavHostController) {
 
         // Global Floating Bottom Navigation Bar (Optimized for instant switching)
         BottomMenu(
-            items = listOf(
-                BottomMenuContent("Home", R.drawable.ic_house_simple, R.drawable.ic_house_simple_fill),
-                BottomMenuContent("Cards", R.drawable.ic_cardholder, R.drawable.ic_cardholder_fill),
-                BottomMenuContent("Analytics", R.drawable.ic_chart_bar, R.drawable.ic_chart_bar_fill),
-                BottomMenuContent("Settings", R.drawable.ic_gear_six, R.drawable.ic_gear_six_fill),
-            ),
+            items = items,
             navController = navController,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp),
             onItemClick = { item ->
-                navController.navigate(item.route) {
-                    // Pop up to the start destination to prevent backstack growth
-                    popUpTo(navController.graph.startDestinationId) {
-                        saveState = true
+                if (navController.currentDestination?.route != item.route) {
+                    navController.navigate(item.route) {
+                        // Pop up to the start destination to prevent backstack growth
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
+                        }
+                        // Prevent duplicate instances when tapping the same tab
+                        launchSingleTop = true
+                        // Restore screen state instantly without re-measuring
+                        restoreState = true
                     }
-                    // Prevent duplicate instances when tapping the same tab
-                    launchSingleTop = true
-                    // Restore screen state instantly without re-measuring
-                    restoreState = true
                 }
             }
         )

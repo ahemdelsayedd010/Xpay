@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,16 +36,23 @@ fun BottomMenu(
     onItemClick: (BottomMenuContent) -> Unit
 ) {
     val backStackEntry = navController.currentBackStackEntryAsState()
+    val menuShape = RoundedCornerShape(44.dp)
 
     Row(
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(44.dp))
+            .padding(horizontal = 28.dp)
+            .shadow(
+                elevation = 1.dp,
+                shape = menuShape,
+                spotColor = Color.Black.copy(alpha = 0.6f),
+                ambientColor = Color.Black.copy(alpha = 0.6f)
+            )
+            .clip(menuShape)
             .background(Color.White)
-            .padding(vertical = 6.dp)
+            .padding(vertical = 3.dp)
     ) {
         items.forEach { item ->
             val isSelected = item.route == backStackEntry.value?.destination?.route

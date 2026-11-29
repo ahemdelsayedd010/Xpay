@@ -1,7 +1,9 @@
 package com.example.xpay.ui.cards
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
+@Immutable
 data class Card(
     val brandId: Int,
     val holderName: String,
@@ -10,5 +12,5 @@ data class Card(
     val expiryMonth: Int,
     val expiryYear: Int,
     val cardType: String,
-    val cardBg: Color? = Color.Black ,
+    val cardBg: Color? = Color.Black
 )
