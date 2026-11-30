@@ -13,5 +13,5 @@ data class Transaction(
     val amountCents: Long,
     val date: String,
     val isIncoming: Boolean = true,
-    val status: TransactionStatus
+    val status: TransactionStatus = TransactionStatus.COMPLETED
 )

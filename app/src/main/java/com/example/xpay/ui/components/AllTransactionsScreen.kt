@@ -20,9 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,82 +29,38 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
-import com.example.xpay.data.model.TransactionStatus
+import com.example.xpay.data.model.TransactionsFilter
+import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
+import com.example.xpay.ui.transactions.AllTransactionsViewModel
 
-private val sampleHomeTransactions = listOf(
-    Transaction(
-        id = "1",
-        iconId = R.drawable.ph_send_money,
-        category = "Received",
-        title = "From Luke Kamaru",
-        amountCents = 50000L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-    ),
-    Transaction(
-        id = "2",
-        iconId = R.drawable.ph_pay_bills,
-        category = "Debit",
-        title = "To John Chris",
-        amountCents = 5000L,
-        date = "Today, 1:00 PM",
-        isIncoming = false,
-        status = TransactionStatus.COMPLETED
-
-    ),
-    Transaction(
-        id = "3",
-        iconId = R.drawable.ph_cards,
-        category = "Income",
-        title = "X Payout",
-        amountCents = 147500L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-
-    ),
-    Transaction(
-        id = "4",
-        iconId = R.drawable.ph_send_money,
-        category = "Received",
-        title = "From Luke Kamaru",
-        amountCents = 50000L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-
-    ),
-    Transaction(
-        id = "5",
-        iconId = R.drawable.ph_pay_bills,
-        category = "Debit",
-        title = "To John Chris",
-        amountCents = 5000L,
-        date = "Today, 1:00 PM",
-        isIncoming = false,
-        status = TransactionStatus.COMPLETED
-
-    ),
-    Transaction(
-        id = "6",
-        iconId = R.drawable.ph_cards,
-        category = "Income",
-        title = "X Payout",
-        amountCents = 147500L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-
-    )
-)
 
 @Composable
 fun AllTransactionsScreen(
-    transactions: List<Transaction> = sampleHomeTransactions,
+    onBackClick: () -> Unit = {},
+    viewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    AllTransactionsScreenContent(
+        transactions = uiState.transactions,
+        selectedFilter = uiState.filter,
+        onFilterSelected = { filter ->
+            viewModel.onFilterSelected(filter)
+        },
+        onBackClick = onBackClick
+    )
+}
+
+@Composable
+fun AllTransactionsScreenContent(
+    transactions: List<Transaction>,
+    selectedFilter: TransactionsFilter = TransactionsFilter.ALL,
+    onFilterSelected: (TransactionsFilter) -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
     Box(
@@ -120,23 +73,9 @@ fun AllTransactionsScreen(
                 .fillMaxSize()
                 .statusBarsPadding()
         ) {
-            var selectedFilterTransactions by remember {
-                mutableStateOf("All")
-            }
-
-            val filteredTransactions = remember(selectedFilterTransactions, transactions) {
-                when (selectedFilterTransactions) {
-                    "Expenses" -> transactions.filter { !it.isIncoming }
-                    "Income" -> transactions.filter { it.isIncoming }
-                    else -> transactions
-                }
-            }
-
             AllTransactionTopBar(
-                selectedOption = selectedFilterTransactions,
-                onOptionSelected = { option ->
-                    selectedFilterTransactions = option
-                },
+                selectedFilter = selectedFilter,
+                onFilterSelected = onFilterSelected,
                 onBackClick = onBackClick
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -148,7 +87,7 @@ fun AllTransactionsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(
-                    items = filteredTransactions,
+                    items = transactions,
                     key = { it.id }
                 ) { transaction ->
                     TransactionItems(transaction)
@@ -160,8 +99,8 @@ fun AllTransactionsScreen(
 
 @Composable
 fun AllTransactionTopBar(
-    selectedOption: String = "All",
-    onOptionSelected: (String) -> Unit = {},
+    selectedFilter: TransactionsFilter = TransactionsFilter.ALL,
+    onFilterSelected: (TransactionsFilter) -> Unit = {},
     onBackClick: () -> Unit = {}
 ) {
     Row(
@@ -206,8 +145,8 @@ fun AllTransactionTopBar(
             contentAlignment = Alignment.Center
         ) {
             FilterTransactionsSegmentedToggle(
-                selectedOption = selectedOption,
-                onOptionSelected = onOptionSelected
+                selectedFilter = selectedFilter,
+                onFilterSelected = onFilterSelected
             )
         }
     }
@@ -215,10 +154,14 @@ fun AllTransactionTopBar(
 
 @Composable
 fun FilterTransactionsSegmentedToggle(
-    selectedOption: String = "All",
-    onOptionSelected: (String) -> Unit = {}
+    selectedFilter: TransactionsFilter = TransactionsFilter.ALL,
+    onFilterSelected: (TransactionsFilter) -> Unit = {}
 ) {
-    val options = listOf("All", "Expenses", "Income")
+    val filters = listOf(
+        TransactionsFilter.ALL to "All",
+        TransactionsFilter.EXPENSE to "Expenses",
+        TransactionsFilter.INCOME to "Income"
+    )
 
     Row(
         modifier = Modifier
@@ -227,18 +170,18 @@ fun FilterTransactionsSegmentedToggle(
             .padding(horizontal = 3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        options.forEach { option ->
-            val isSelected = (option == selectedOption)
+        filters.forEach { (filter, label) ->
+            val isSelected = (filter == selectedFilter)
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
                     .background(if (isSelected) Color.Black else Color.Transparent)
-                    .clickable { onOptionSelected(option) }
+                    .clickable { onFilterSelected(filter) }
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = option,
+                    text = label,
                     fontSize = 13.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) Color.White else Color(0xFF8E8E93)

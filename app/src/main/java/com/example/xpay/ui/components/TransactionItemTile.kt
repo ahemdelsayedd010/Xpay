@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,9 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.xpay.R
 import com.example.xpay.ui.theme.CardSurfaceLight
 import com.example.xpay.ui.theme.DebitRed
-import com.example.xpay.ui.theme.DebitRedBg
 import com.example.xpay.ui.theme.IncomeGreen
-import com.example.xpay.ui.theme.IncomeGreenBg
 
 @Composable
 fun TransationItemTile(
@@ -65,7 +64,6 @@ fun TransationItemTile(
             )
         }
 
-        // Vertical Column taking max 3 transactions!
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -83,8 +81,9 @@ fun TransactionItems(
     modifier: Modifier = Modifier,
     onClick: () -> Unit = {}
 ) {
-    val bgColor = if (transaction.isIncoming) IncomeGreenBg else DebitRedBg
-    val iconColor = if (transaction.isIncoming) IncomeGreen else DebitRed
+    val (bgColor, iconColor) = remember(transaction.category, transaction.isIncoming) {
+        getCategoryColors(transaction.category, transaction.isIncoming)
+    }
 
     Box(
         modifier = modifier
@@ -156,6 +155,25 @@ fun TransactionItems(
                     color = Color.Gray
                 )
             }
+        }
+    }
+}
+
+private fun getCategoryColors(category: String, isIncoming: Boolean): Pair<Color, Color> {
+    return when (category.lowercase()) {
+        "food", "food & dining" -> Pair(Color(0xFFFFF7E6), Color(0xFFD97706))       // Soft Light Yellow / Amber
+        "subscriptions" -> Pair(Color(0xFFFCE8E6), Color(0xFFDC2626))               // Soft Pink / Red
+        "received", "income" -> Pair(Color(0xFFE6F4EA), Color(0xFF16A34A))           // Soft Green / Green
+        "debit" -> Pair(Color(0xFFFADCD9), Color(0xFFF51F0F))                        // Soft Blue / Blue
+        "transfers" -> if (isIncoming) {
+            Pair(Color(0xFFE6F4EA), Color(0xFF16A34A))
+        } else {
+            Pair(Color(0xFFFADCD9), Color(0xFFF51F0F))
+        }
+        else -> if (isIncoming) {
+            Pair(Color(0xFFE6F4EA), Color(0xFF16A34A))
+        } else {
+            Pair(Color(0xFFFADCD9), Color(0xFFF51F0F))
         }
     }
 }
