@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.xpay.R
+import com.example.xpay.data.model.TransactionStatus
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
 import com.example.xpay.ui.components.Transaction
@@ -59,7 +60,8 @@ private val sampleCardTransactions = listOf(
         title = "From Luke Kamaru",
         amountCents = 50000L,
         date = "Today, 1:00 PM",
-        isIncoming = true
+        isIncoming = true,
+        status = TransactionStatus.COMPLETED
     ),
     Transaction(
         id = "2",
@@ -68,7 +70,8 @@ private val sampleCardTransactions = listOf(
         title = "To John Chris",
         amountCents = 5000L,
         date = "Today, 1:00 PM",
-        isIncoming = false
+        isIncoming = false,
+        status = TransactionStatus.COMPLETED
     ),
     Transaction(
         id = "3",
@@ -77,7 +80,8 @@ private val sampleCardTransactions = listOf(
         title = "X Payout",
         amountCents = 147500L,
         date = "Today, 1:00 PM",
-        isIncoming = true
+        isIncoming = true,
+        status = TransactionStatus.COMPLETED
     )
 )
 

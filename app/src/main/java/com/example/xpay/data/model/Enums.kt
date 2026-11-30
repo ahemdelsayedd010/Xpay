@@ -1,6 +1,6 @@
 package com.example.xpay.data.model
 
-enum class Category(val label: String) {
+enum class  Category(val label: String) {
     FOOD("Food"),
     SUBSCRIPTIONS("Subscriptions"),
     TRANSFERS("Transfers"),
@@ -8,6 +8,12 @@ enum class Category(val label: String) {
     OTHER("Other")
 }
 enum class TransactionType {
+    INCOME,
+    EXPENSE
+}
+
+enum class TransactionsFilter {
+    All,
     INCOME,
     EXPENSE
 }

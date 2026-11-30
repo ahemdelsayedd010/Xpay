@@ -2,6 +2,7 @@ package com.example.xpay.ui.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
+import com.example.xpay.data.model.TransactionStatus
 
 @Immutable
 data class Transaction(
@@ -12,5 +13,5 @@ data class Transaction(
     val amountCents: Long,
     val date: String,
     val isIncoming: Boolean = true,
-    val status: Boolean = false
+    val status: TransactionStatus
 )

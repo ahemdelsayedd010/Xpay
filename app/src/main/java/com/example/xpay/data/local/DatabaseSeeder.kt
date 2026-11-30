@@ -66,7 +66,7 @@ object DatabaseSeeder {
         val transfers = Template(Category.TRANSFERS, TransactionType.EXPENSE,
             listOf("To John Chris", "To Sara Ali"), 10_000, 90_000)
         val income = Template(Category.INCOME, TransactionType.INCOME,
-            listOf("Luke Kamaru", "X Payout", "Salary"), 20_000, 150_000)
+            listOf("From Luke Kamaru", "X Payout", "Salary"), 20_000, 150_000)
 
         // 55% food, 20% subscriptions, 10% transfers, 15% income
         val pool = List(55) { food } + List(20) { subs } + List(10) { transfers } + List(15) { income }
