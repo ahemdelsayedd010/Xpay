@@ -17,7 +17,7 @@ import androidx.navigation.compose.composable
 import com.example.xpay.R
 import com.example.xpay.ui.analytics.AnalyticsScreen
 import com.example.xpay.ui.cards.CardsScreen
-import com.example.xpay.ui.components.AllTransactionsScreen
+import com.example.xpay.ui.transactions.AllTransactionsScreen
 import com.example.xpay.ui.home.HomeScreen
 import com.example.xpay.ui.settings.SettingsScreen
 

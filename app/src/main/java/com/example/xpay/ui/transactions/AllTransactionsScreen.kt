@@ -1,4 +1,4 @@
-package com.example.xpay.ui.components
+package com.example.xpay.ui.transactions
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,9 +34,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
 import com.example.xpay.data.model.TransactionsFilter
 import com.example.xpay.ui.AppViewModelProvider
+import com.example.xpay.ui.components.Transaction
+import com.example.xpay.ui.components.TransactionItems
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
-import com.example.xpay.ui.transactions.AllTransactionsViewModel
 
 
 @Composable

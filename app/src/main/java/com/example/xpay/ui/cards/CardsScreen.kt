@@ -36,8 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
 import com.example.xpay.data.model.TransactionStatus
+import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
 import com.example.xpay.ui.components.Transaction
@@ -95,35 +98,17 @@ private val sampleCards = listOf(
         expiryYear = 2029,
         cardType = "Physical Card",
         cardBg = Color(0xFF0F0F11)
-    ),
-    Card(
-        brandId = R.drawable.ic_visa2_foreground,
-        holderName = "Arthur Taylor",
-        cardNumber = "•••• •••• •••• 3412",
-        availableBalance = 840000L,
-        expiryMonth = 11,
-        expiryYear = 2028,
-        cardType = "Virtual Card",
-        cardBg = Color(0xFF71717A)
-    ),
-    Card(
-        brandId = R.drawable.ic_paypal_foreground,
-        holderName = "Arthur Taylor",
-        cardNumber = "•••• •••• •••• 9012",
-        availableBalance = 320000L,
-        expiryMonth = 8,
-        expiryYear = 2030,
-        cardType = "Virtual Card",
-        cardBg = Color(0xFFEA580C)
     )
 )
 
 @Composable
 fun CardsScreen(
-    onSeeAllClick: () -> Unit = {}
+    onSeeAllClick: () -> Unit = {},
+    viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     var showAddCardSheet by remember { mutableStateOf(false) }
-    var cardsList by remember { mutableStateOf(sampleCards) }
+    val uiState by viewModel.cards.collectAsStateWithLifecycle()
+    val displayCards = if (uiState.allCards.isNotEmpty()) uiState.allCards else sampleCards
 
     Box(
         modifier = Modifier
@@ -144,13 +129,38 @@ fun CardsScreen(
                     .padding(horizontal = 12.dp)
                     .verticalScroll(rememberScrollState())
             ) {
+                var activeCard by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
+
                 // Stacked Cards Deck
-                StackCards(cards = cardsList)
+                StackCards(
+                    cards = displayCards,
+                    onCardSelected = { card -> activeCard = card }
+                )
 
                 Spacer(modifier = Modifier.height(18.dp))
 
+                val updatedActions = remember(activeCard?.isFrozen) {
+                    sampleCardActions.map { action ->
+                        if (action.title == "Freeze" || action.title == "Unfreeze") {
+                            action.copy(title = if (activeCard?.isFrozen == true) "Unfreeze" else "Freeze")
+                        } else action
+                    }
+                }
+
                 // Quick Action Row
-                QuickActionSection(actions = sampleCardActions)
+                QuickActionSection(
+                    actions = updatedActions,
+                    onActionClick = { action ->
+                        if (action.title == "Freeze" || action.title == "Unfreeze") {
+                            activeCard?.let { card ->
+                                viewModel.toggleFreezeCard(
+                                    cardId = card.id,
+                                    currentFreezeStatus = card.isFrozen
+                                )
+                            }
+                        }
+                    }
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
                 MonthlyLimitCard(totalSpent = 10500)
@@ -172,7 +182,7 @@ fun CardsScreen(
             AddCardSheet(
                 onDismiss = { showAddCardSheet = false },
                 onAddNewCard = { newCard ->
-                    cardsList = listOf(newCard) + cardsList
+                    viewModel.addCard(newCard)
                     showAddCardSheet = false
                 }
             )

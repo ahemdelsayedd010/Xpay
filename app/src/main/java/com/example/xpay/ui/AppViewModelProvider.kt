@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.xpay.XpayApp
+import com.example.xpay.ui.cards.CardViewModel
 import com.example.xpay.ui.transactions.AllTransactionsViewModel
 
 object AppViewModelProvider {
@@ -12,6 +13,11 @@ object AppViewModelProvider {
         initializer {
             AllTransactionsViewModel(
                 transactionRepository = xpayApp().transactionRepository
+            )
+        }
+        initializer {
+            CardViewModel(
+                cardRepository = xpayApp().cardRepository
             )
         }
     }
