@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
 import com.example.xpay.data.model.TransactionStatus
+import com.example.xpay.data.model.TransactionsFilter
 import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
@@ -47,45 +48,13 @@ import com.example.xpay.ui.components.Transaction
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
+import com.example.xpay.ui.transactions.AllTransactionsViewModel
 
 private val sampleCardActions = listOf(
     Action("Freeze", R.drawable.ic_scan),
     Action("Limits", R.drawable.ic_speedometer),
     Action("Details", R.drawable.ic_info),
     Action("Top up", R.drawable.ic_wallet)
-)
-
-private val sampleCardTransactions = listOf(
-    Transaction(
-        id = "1",
-        iconId = R.drawable.ph_send_money,
-        category = "Received",
-        title = "From Luke Kamaru",
-        amountCents = 50000L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-    ),
-    Transaction(
-        id = "2",
-        iconId = R.drawable.ph_pay_bills,
-        category = "Debit",
-        title = "To John Chris",
-        amountCents = 5000L,
-        date = "Today, 1:00 PM",
-        isIncoming = false,
-        status = TransactionStatus.COMPLETED
-    ),
-    Transaction(
-        id = "3",
-        iconId = R.drawable.ph_cards,
-        category = "Income",
-        title = "X Payout",
-        amountCents = 147500L,
-        date = "Today, 1:00 PM",
-        isIncoming = true,
-        status = TransactionStatus.COMPLETED
-    )
 )
 
 private val sampleCards = listOf(
@@ -104,11 +73,22 @@ private val sampleCards = listOf(
 @Composable
 fun CardsScreen(
     onSeeAllClick: () -> Unit = {},
-    viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    expenditureViewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     var showAddCardSheet by remember { mutableStateOf(false) }
+    var showMonthlyLimitSheet by remember { mutableStateOf(false) }
+
     val uiState by viewModel.cards.collectAsStateWithLifecycle()
     val displayCards = if (uiState.allCards.isNotEmpty()) uiState.allCards else sampleCards
+    val transactionState by expenditureViewModel.uiState.collectAsStateWithLifecycle()
+    val expenditures = remember(transactionState.transactions) {
+        transactionState.transactions
+            .asSequence()
+            .filter { !it.isIncoming }
+            .take(5)
+            .toList()
+    }
 
     Box(
         modifier = Modifier
@@ -151,25 +131,34 @@ fun CardsScreen(
                 QuickActionSection(
                     actions = updatedActions,
                     onActionClick = { action ->
-                        if (action.title == "Freeze" || action.title == "Unfreeze") {
-                            activeCard?.let { card ->
-                                viewModel.toggleFreezeCard(
-                                    cardId = card.id,
-                                    currentFreezeStatus = card.isFrozen
-                                )
+                        when (action.title) {
+                            "Freeze", "Unfreeze" -> {
+                                activeCard?.let { card ->
+                                    viewModel.toggleFreezeCard(
+                                        cardId = card.id,
+                                        currentFreezeStatus = card.isFrozen
+                                    )
+                                }
+                            }
+                            "Limits" -> {
+                                showMonthlyLimitSheet = true
                             }
                         }
                     }
                 )
 
                 Spacer(modifier = Modifier.height(24.dp))
-                MonthlyLimitCard(totalSpent = 10500)
+                MonthlyLimitCard(
+                    modifier = Modifier.clickable { showMonthlyLimitSheet = true },
+                    totalSpent = 8450L,
+                    monthlyLimit = (activeCard?.availableBalance ?: 1545000L) / 100
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Expenditure History List
                 TransationItemTile(
-                    transactions = sampleCardTransactions.filter { !it.isIncoming },
+                    transactions = expenditures,
                     title = "Expenditures",
                     onSeeAllClick = onSeeAllClick
                 )
@@ -184,6 +173,21 @@ fun CardsScreen(
                 onAddNewCard = { newCard ->
                     viewModel.addCard(newCard)
                     showAddCardSheet = false
+                }
+            )
+        }
+
+        var activeCardForSheet by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
+        if (showMonthlyLimitSheet && activeCardForSheet != null) {
+            MonthlyLimitSheet(
+                currentLimitCents = activeCardForSheet!!.availableBalance,
+                onDismiss = { showMonthlyLimitSheet = false },
+                onSetLimit = { newLimitCents ->
+                    viewModel.updateMonthlyLimit(
+                        cardId = activeCardForSheet!!.id,
+                        limitCents = newLimitCents
+                    )
+                    showMonthlyLimitSheet = false
                 }
             )
         }

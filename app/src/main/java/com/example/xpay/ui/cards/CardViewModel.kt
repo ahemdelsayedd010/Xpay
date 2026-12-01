@@ -62,6 +62,11 @@ class CardViewModel(private val cardRepository: CardRepository): ViewModel() {
             cardRepository.insertCard(entity)
         }
     }
+    fun updateMonthlyLimit(cardId: String, limitCents: Long) {
+        viewModelScope.launch {
+            cardRepository.updateMonthlyLimit(cardId = cardId, limitCents)
+        }
+    }
 
     fun toggleFreezeCard(cardId: String, currentFreezeStatus: Boolean) {
         viewModelScope.launch {
