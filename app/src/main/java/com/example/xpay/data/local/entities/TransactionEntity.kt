@@ -27,16 +27,19 @@ import java.util.UUID
     ],
     indices = [
         Index("cardId"),
-        Index(value = ["accountId", "timestamp"])
+        Index(value = ["accountId", "timestamp"]),
+        Index(value = ["smsHash"], unique = true)
     ]
 )
 data class TransactionEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val accountId: String,
+    val smsHash: String? = null,
     val cardId: String? = null,
     val category: Category,
     val type: TransactionType,
     val amountCents: Long,
+    val balanceAfterTransaction: Long? = null,
     val status: TransactionStatus,
     val merchant: String,
     val timestamp: Long = System.currentTimeMillis()

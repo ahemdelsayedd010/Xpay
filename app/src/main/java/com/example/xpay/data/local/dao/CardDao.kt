@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CardDao {
+    @Query("SELECT * FROM cards WHERE last4 = :last4 LIMIT 1")
+    suspend fun findByLast4(last4: String): CardEntity?
+
     @Query("SELECT * FROM cards ORDER BY createdAt DESC")
     fun getAllCardsFlow(): Flow<List<CardEntity>>
 

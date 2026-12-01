@@ -21,7 +21,7 @@ import com.example.xpay.data.local.entities.UserAccountEntity
         NotificationEntity::class,
         PendingOperationEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 

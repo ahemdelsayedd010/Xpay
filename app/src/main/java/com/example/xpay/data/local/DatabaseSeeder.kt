@@ -67,11 +67,9 @@ object DatabaseSeeder {
             listOf("To John Chris", "To Sara Ali"), 10_000, 90_000)
         val income = Template(Category.INCOME, TransactionType.INCOME,
             listOf("From Luke Kamaru", "X Payout", "Salary"), 20_000, 150_000)
-        val received = Template(Category.TRANSFERS, TransactionType.RECIEVED,
-            listOf("From Yossef Ashraf", "From Sara Ali"), 20_000, 150_000)
 
         // 45% food, 20% subscriptions, 10% transfers, 15% income, 10% received transfers
-        val pool = List(45) { food } + List(20) { subs } + List(10) { transfers } + List(15) { income } + List(10) { received }
+        val pool = List(45) { food } + List(20) { subs } + List(10) { transfers } + List(15) { income }
 
         return List(60) {
             val t = pool[random.nextInt(pool.size)]

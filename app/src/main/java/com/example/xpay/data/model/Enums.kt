@@ -9,7 +9,6 @@ enum class Category(val label: String) {
 }
 
 enum class TransactionType {
-    RECIEVED,
     INCOME,
     EXPENSE
 }

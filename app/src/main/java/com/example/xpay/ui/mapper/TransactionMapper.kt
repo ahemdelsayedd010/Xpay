@@ -21,7 +21,7 @@ fun TransactionEntity.toUi(): Transaction {
         title = merchant,
         amountCents = amountCents,
         date = formatTimestamp(timestamp),
-        isIncoming = (type == TransactionType.INCOME || type == TransactionType.RECIEVED),
+        isIncoming = (type == TransactionType.INCOME),
         status = status
     )
 }
@@ -34,7 +34,7 @@ private fun resolveIcon(category: Category, type: TransactionType): Int {
     return when (category) {
         Category.FOOD -> R.drawable.fork_knife
         Category.SUBSCRIPTIONS -> R.drawable.ic_arrows_left_right
-        Category.TRANSFERS -> if (type == TransactionType.RECIEVED) R.drawable.ic_arrow_down_left else R.drawable.ic_arrow_up_right
+        Category.TRANSFERS -> if (type == TransactionType.INCOME) R.drawable.ic_arrow_down_left else R.drawable.ic_arrow_up_right
         Category.INCOME -> R.drawable.ph_cards
         Category.OTHER -> R.drawable.ic_wallet
     }
@@ -48,7 +48,6 @@ private fun resolveIcon(category: Category, type: TransactionType): Int {
  */
 private fun resolveCategoryLabel(category: Category, type: TransactionType): String {
     return when (category to type) {
-        Category.TRANSFERS to TransactionType.RECIEVED -> "Received"
         Category.TRANSFERS to TransactionType.INCOME -> "Income"
         Category.TRANSFERS to TransactionType.EXPENSE -> "Debit"
         else -> category.label

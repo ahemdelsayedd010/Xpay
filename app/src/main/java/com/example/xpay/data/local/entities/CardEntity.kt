@@ -15,11 +15,15 @@ import java.util.UUID
             childColumns = ["accountId"],
             onDelete = ForeignKey.CASCADE
         )
-    ],indices = [Index("accountId")]
+    ],
+    indices = [
+        Index("accountId"),
+        Index("last4")
+    ]
 )
 data class CardEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
-    val accountId: String ,
+    val accountId: String,
     val brand: String,
     val type: String,
     val last4: String,
