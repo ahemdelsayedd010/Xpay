@@ -33,9 +33,9 @@ import com.example.xpay.ui.theme.LightBg
 
 @Composable
 fun SavingsAccountCard(
-    accountNumber: String = "001551458947",
-    balanceCents: Long = 1524500L,
-    lastUpdatedText: String = "Last updated 1 min ago",
+    accountNumber: String = "000000000",
+    balanceCents: Long = 0L,
+    lastUpdated: String = "1 min ago",
     modifier: Modifier = Modifier
 ) {
     var isMasked by remember {
@@ -106,7 +106,7 @@ fun SavingsAccountCard(
             )
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = lastUpdatedText,
+                text = "Last updated  ${lastUpdated}",
                 fontSize = 11.sp,
                 color = Color.Gray
             )
