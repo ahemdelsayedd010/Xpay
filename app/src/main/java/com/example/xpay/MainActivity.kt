@@ -8,7 +8,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.navigation.compose.rememberNavController
+import com.example.xpay.R.font.lexend_bold
 import com.example.xpay.navigation.Navigation
 import com.example.xpay.ui.home.HomeScreen
 import com.example.xpay.ui.theme.XpayTheme
