@@ -45,6 +45,7 @@ fun AnalyticsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -84,8 +85,6 @@ fun AnalyticsScreen(
 
                 // Spending Bar Chart Card (Dual Week/Month mode)
                 AnalyticsSpendingCard(selectedTimeframe = uiState.timeframe)
-
-                Spacer(modifier = Modifier.height(12.dp))
 
 
                 Spacer(modifier = Modifier.height(100.dp)) // Extra space for floating bottom bar

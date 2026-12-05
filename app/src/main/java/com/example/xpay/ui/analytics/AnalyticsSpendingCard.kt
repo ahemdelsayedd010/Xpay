@@ -1,15 +1,14 @@
 package com.example.xpay.ui.analytics
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -28,53 +26,75 @@ import androidx.compose.ui.unit.sp
 import com.example.xpay.data.SpendBarItem
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
+import java.util.Calendar
 
 private val sampleDailyBars = listOf(
-    SpendBarItem("Mon", "Mon (This Week)", 32000L, 0.15f),
-    SpendBarItem("Tue", "Tue (This Week)", 28000L, 0.15f),
-    SpendBarItem("Wed", "Wed (This Week)", 41000L, 0.15f),
-    SpendBarItem("Thu", "Thu (This Week)", 290000L, 1f),
-    SpendBarItem("Fri", "Fri (This Week)", 116000L, 0.65f),
-    SpendBarItem("Sat", "Sat (This Week)", 45000L, 0.15f),
-    SpendBarItem("Sun", "Sun (This Week)", 15300L, 0.12f)
+    SpendBarItem("Mon", "Mon (This Week)", 32000L, 0f),
+    SpendBarItem("Tue", "Tue (This Week)", 28000L, 0f),
+    SpendBarItem("Wed", "Wed (This Week)", 41000L, 0f),
+    SpendBarItem("Thu", "Thu (This Week)", 290000L, 0f),
+    SpendBarItem("Fri", "Fri (This Week)", 116000L, 0f),
+    SpendBarItem("Sat", "Sat (This Week)", 45000L, 0f),
+    SpendBarItem("Sun", "Sun (This Week)", 15300L, 0f)
 )
 
 private val sampleWeeklyBars = listOf(
-    SpendBarItem("W1", "Week 1", 245000L, 0.85f),
-    SpendBarItem("W2", "Week 2", 158000L, 0.55f),
-    SpendBarItem("W3", "Week 3", 142000L, 0.50f),
-    SpendBarItem("W4", "Week 4", 289500L, 1.00f)
+    SpendBarItem("W1", "Week 1", 245000L, 0f),
+    SpendBarItem("W2", "Week 2", 158000L, 0f),
+    SpendBarItem("W3", "Week 3", 142000L, 0f),
+    SpendBarItem("W4", "Week 4", 289500L, 0f)
 )
 
 private val sampleMonthlyBars = listOf(
-    SpendBarItem("J", "Jan", 32000L, 0.15f),
-    SpendBarItem("F", "Feb", 28000L, 0.15f),
-    SpendBarItem("M", "Mar", 41000L, 0.15f),
-    SpendBarItem("A", "Apr", 290000L, 0.85f),
-    SpendBarItem("M", "May", 116000L, 0.65f),
-    SpendBarItem("J", "Jun", 45000L, 0.15f),
-    SpendBarItem("J", "Jul", 15300L, 0.12f),
-    SpendBarItem("A", "Aug", 15300L, 0.12f),
-    SpendBarItem("S", "Sep", 15300L, 0.12f),
-    SpendBarItem("O", "Oct", 15300L, 0.12f),
-    SpendBarItem("N", "Nov", 15300L, 0.12f),
-    SpendBarItem("D", "Dec", 15300L, 0.12f)
+    SpendBarItem("J", "Jan", 32000L, 0f),
+    SpendBarItem("F", "Feb", 28000L, 0f),
+    SpendBarItem("M", "Mar", 410000L, 0f),
+    SpendBarItem("A", "Apr", 290000L, 0f),
+    SpendBarItem("M", "May", 116000L, 0f),
+    SpendBarItem("J", "Jun", 45000L, 0f),
+    SpendBarItem("J", "Jul", 15300L, 0f),
+    SpendBarItem("A", "Aug", 115300L, 0f),
+    SpendBarItem("S", "Sep", 15300L, 0f),
+    SpendBarItem("O", "Oct", 555300L, 0f),
+    SpendBarItem("N", "Nov", 15300L, 0f),
+    SpendBarItem("D", "Dec", 15300L, 0f)
 )
+
+/** Sample data until the ViewModel supplies real bars. The lists are top-level, so each one is a stable instance. */
+private fun sampleBarsFor(timeframe: String): List<SpendBarItem> = when (timeframe) {
+    "Month" -> sampleWeeklyBars
+    "Year" -> sampleMonthlyBars
+    else -> sampleDailyBars
+}
+
+/** Which bar starts selected: today for Week, the current week for Month, the current month for Year. */
+private fun defaultSelectedIndex(timeframe: String, size: Int): Int {
+    val calendar = Calendar.getInstance()
+    val index = when (timeframe) {
+        "Week" -> (calendar.get(Calendar.DAY_OF_WEEK) + 5) % 7   // Mon = 0 ... Sun = 6
+        "Year" -> calendar.get(Calendar.MONTH)                    // Jan = 0 ... Dec = 11
+        else -> size - 1                                          // Month: the latest week
+    }
+    return index.coerceIn(0, (size - 1).coerceAtLeast(0))
+}
 
 @Composable
 fun AnalyticsSpendingCard(
-    selectedTimeframe: String = "Week"
+    selectedTimeframe: String = "Week",
+    bars: List<SpendBarItem> = sampleBarsFor(selectedTimeframe)
 ) {
-    val isWeekMode = (selectedTimeframe == "Week")
-    val items = when (selectedTimeframe) {
-        "Week" -> sampleDailyBars
-        "Month" -> sampleWeeklyBars
-        "Year" -> sampleMonthlyBars
-        else -> sampleDailyBars
+    val isWeekMode = selectedTimeframe == "Week"
+
+    // Only the timeframe resets the selection. A data refresh (for example a new
+    // transaction arriving) keeps the bar the user is looking at.
+    var selectedIndex by remember(selectedTimeframe) {
+        mutableIntStateOf(defaultSelectedIndex(selectedTimeframe, bars.size))
     }
 
-    var selectedIndex by remember(selectedTimeframe) {
-        mutableIntStateOf(if (isWeekMode) 6 else 0)
+    val byTimeFrame = when (selectedTimeframe) {
+        "Month" -> "by week"
+        "Year" -> "by month"
+        else -> "by day"
     }
 
     Box(
@@ -90,102 +110,31 @@ fun AnalyticsSpendingCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-
                 Text(
                     text = "Spending Trend",
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
                 )
-                val byTimeFrame = when (selectedTimeframe) {
-                    "Week" -> "by day"
-                    "Month" -> "by week"
-                    "Year" -> "by month"
-                    else -> "by day"
-                }
                 Text(
                     text = byTimeFrame,
                     fontSize = 12.sp,
                     color = Color.Gray
                 )
             }
-
-            // Vertical Capsule Bars Row
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(120.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
-            ) {
-                items.forEachIndexed { index, item ->
-                    val isSelected = (index == selectedIndex)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        val barsWidth = when(selectedTimeframe) {
-                            "Week" -> 24.dp
-                            "Month" -> 32.dp
-                            "Year" -> 18.dp
-                            else -> 18.dp
-                        }
-                        Box(
-                            modifier = Modifier
-                                .width(barsWidth)
-                                .height((110 * item.heightRatio).coerceAtLeast(14f).dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(if (isSelected) Color.Black else Color(0xFFE5E7EB))
-                                .clickable { selectedIndex = index }
-                        )
-                    }
-                }
-            }
-            // Horizontal Bottom Baseline
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(Color(0xFFE5E7EB))
+            Spacer(modifier = Modifier.height(4.dp))
+            SpendingBarChart(
+                items = bars,
+                selectedIndex = selectedIndex,
+                onSelected = { selectedIndex = it },
+                maxBarWidth = when (selectedTimeframe) {
+                    "Month" -> 32.dp
+                    "Year" -> 18.dp
+                    else -> 24.dp
+                },
+                // "Tue" fits for days; weeks and months need the longer title ("Week 1", "Jan")
+                tooltipLabel = { if (isWeekMode) it.label else it.title },
+                description = "Spending trend $byTimeFrame"
             )
-
-            // Day / Week Labels Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                items.forEachIndexed { index, item ->
-                    val isSelected = (index == selectedIndex)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable { selectedIndex = index },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = item.label,
-                            fontSize = 12.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) Color.Black else Color.Gray
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun AnalyticsSpendingCardPreview() {
-    XpayTheme {
-        Box(
-            modifier = Modifier
-                .background(LightBg)
-                .padding(16.dp)
-        ) {
-            AnalyticsSpendingCard(selectedTimeframe = "Week")
         }
     }
 }
