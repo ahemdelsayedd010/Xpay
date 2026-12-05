@@ -33,7 +33,7 @@ fun TransactionEntity.toUi(): Transaction {
 private fun resolveIcon(category: Category, type: TransactionType): Int {
     return when (category) {
         Category.FOOD -> R.drawable.fork_knife
-        Category.SUBSCRIPTIONS -> R.drawable.ic_arrows_left_right
+        Category.SUBSCRIPTIONS -> R.drawable.ic_repeat
         Category.TRANSFERS -> if (type == TransactionType.INCOME) R.drawable.ic_arrow_down_left else R.drawable.ic_arrow_up_right
         Category.INCOME -> R.drawable.ph_cards
         Category.OTHER -> R.drawable.ic_wallet

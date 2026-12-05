@@ -165,7 +165,7 @@ fun TransactionItems(
 private fun getCategoryColors(category: String, isIncoming: Boolean): Pair<Color, Color> {
     return when (category.lowercase()) {
         "food", "food & dining" -> Pair(Color(0xFFFFF7E6), Color(0xFFD97706))       // Soft Light Yellow / Amber
-        "subscriptions" -> Pair(Color(0xFFFCE8E6), Color(0xFFDC2626))               // Soft Pink / Red
+        "subscriptions" -> Pair(Color(0xFFF3F4F6), Color(0xFF4B5563))               // Soft Pink / Red
         "received", "income" -> Pair(Color(0xFFE6F4EA), Color(0xFF16A34A))           // Soft Green / Green
         "debit" -> Pair(Color(0xFFFADCD9), Color(0xFFF51F0F))                        // Soft Blue / Blue
         "transfers" -> if (isIncoming) {

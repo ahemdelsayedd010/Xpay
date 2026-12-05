@@ -2,8 +2,6 @@ package com.example.xpay.ui.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.xpay.data.local.AppDatabase
-import com.example.xpay.data.local.DatabaseSeeder
 import com.example.xpay.data.local.entities.UserAccountEntity
 import com.example.xpay.data.repository.AccountRepository
 import com.example.xpay.ui.mapper.formatTimestamp
@@ -44,6 +42,28 @@ class HomeViewModel(private val accountRepository: AccountRepository): ViewModel
                     }
                 }
             }
+        }
+    }
+
+    fun getAccountById(id: String) {
+        viewModelScope.launch {
+            accountRepository.getAccountById(id)
+        }
+    }
+
+    fun insertAccount(account: UserAccountEntity) {
+        viewModelScope.launch {
+            accountRepository.insertAccount(account)
+        }
+    }
+
+    fun updateBalance(accountId: String, newBalanceCents: Long, timestamp: Long) {
+        viewModelScope.launch {
+            accountRepository.updateBalance(
+                accountId = accountId,
+                newBalanceCents = newBalanceCents,
+                timestamp = timestamp
+                )
         }
     }
 

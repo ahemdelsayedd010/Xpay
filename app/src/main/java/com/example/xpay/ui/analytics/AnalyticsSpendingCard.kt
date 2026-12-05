@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,7 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,9 +26,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.xpay.data.SpendBarItem
-import com.example.xpay.ui.components.AmountText
-import com.example.xpay.ui.theme.IncomeGreen
-import com.example.xpay.ui.theme.IncomeGreenBg
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 
@@ -37,39 +33,56 @@ private val sampleDailyBars = listOf(
     SpendBarItem("Mon", "Mon (This Week)", 32000L, 0.15f),
     SpendBarItem("Tue", "Tue (This Week)", 28000L, 0.15f),
     SpendBarItem("Wed", "Wed (This Week)", 41000L, 0.15f),
-    SpendBarItem("Thu", "Thu (This Week)", 290000L, 0.85f),
+    SpendBarItem("Thu", "Thu (This Week)", 290000L, 1f),
     SpendBarItem("Fri", "Fri (This Week)", 116000L, 0.65f),
     SpendBarItem("Sat", "Sat (This Week)", 45000L, 0.15f),
     SpendBarItem("Sun", "Sun (This Week)", 15300L, 0.12f)
 )
 
 private val sampleWeeklyBars = listOf(
-    SpendBarItem("Wk 1", "Week 1", 245000L, 0.85f),
-    SpendBarItem("Wk 2", "Week 2", 158000L, 0.55f),
-    SpendBarItem("Wk 3", "Week 3", 142000L, 0.50f),
-    SpendBarItem("Wk 4", "Week 4", 289500L, 1.00f)
+    SpendBarItem("W1", "Week 1", 245000L, 0.85f),
+    SpendBarItem("W2", "Week 2", 158000L, 0.55f),
+    SpendBarItem("W3", "Week 3", 142000L, 0.50f),
+    SpendBarItem("W4", "Week 4", 289500L, 1.00f)
+)
+
+private val sampleMonthlyBars = listOf(
+    SpendBarItem("J", "Jan", 32000L, 0.15f),
+    SpendBarItem("F", "Feb", 28000L, 0.15f),
+    SpendBarItem("M", "Mar", 41000L, 0.15f),
+    SpendBarItem("A", "Apr", 290000L, 0.85f),
+    SpendBarItem("M", "May", 116000L, 0.65f),
+    SpendBarItem("J", "Jun", 45000L, 0.15f),
+    SpendBarItem("J", "Jul", 15300L, 0.12f),
+    SpendBarItem("A", "Aug", 15300L, 0.12f),
+    SpendBarItem("S", "Sep", 15300L, 0.12f),
+    SpendBarItem("O", "Oct", 15300L, 0.12f),
+    SpendBarItem("N", "Nov", 15300L, 0.12f),
+    SpendBarItem("D", "Dec", 15300L, 0.12f)
 )
 
 @Composable
 fun AnalyticsSpendingCard(
-    selectedTimeframe: String = "Week",
-    modifier: Modifier = Modifier
+    selectedTimeframe: String = "Week"
 ) {
     val isWeekMode = (selectedTimeframe == "Week")
-    val items = if (isWeekMode) sampleDailyBars else sampleWeeklyBars
-    val totalAmountCents = if (isWeekMode) 273700L else 854500L
+    val items = when (selectedTimeframe) {
+        "Week" -> sampleDailyBars
+        "Month" -> sampleWeeklyBars
+        "Year" -> sampleMonthlyBars
+        else -> sampleDailyBars
+    }
 
     var selectedIndex by remember(selectedTimeframe) {
-        mutableStateOf(if (isWeekMode) 6 else 0)
+        mutableIntStateOf(if (isWeekMode) 6 else 0)
     }
-    val currentItem = items.getOrNull(selectedIndex) ?: items.first()
 
     Box(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
             .background(Color.White)
-            .padding(20.dp)
+            .padding(14.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
 
@@ -77,61 +90,30 @@ fun AnalyticsSpendingCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column(
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.Start
-                ) {
-                    Text(
-                        text = if (isWeekMode) "TOTAL SPENT • THIS WEEK" else "TOTAL SPENT • THIS MONTH",
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.Gray,
-                        letterSpacing = 0.5.sp
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    AmountText(
-                        amountCents = totalAmountCents,
-                        fontSize = 32.sp
-                    )
-                }
 
-                Column(
-                    verticalArrangement = Arrangement.Top,
-                    horizontalAlignment = Alignment.End
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(IncomeGreenBg)
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(
-                            text = "📉 -8.4% vs last", // edit later
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = IncomeGreen
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(18.dp))
-                    Text(
-                        text = currentItem.title,
-                        fontSize = 11.sp,
-                        color = Color.Gray
-                    )
-                    AmountText(
-                        amountCents = currentItem.amountCents,
-                        fontSize = 16.sp
-                    )
+                Text(
+                    text = "Spending Trend",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium
+                )
+                val byTimeFrame = when (selectedTimeframe) {
+                    "Week" -> "by day"
+                    "Month" -> "by week"
+                    "Year" -> "by month"
+                    else -> "by day"
                 }
+                Text(
+                    text = byTimeFrame,
+                    fontSize = 12.sp,
+                    color = Color.Gray
+                )
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
 
             // Vertical Capsule Bars Row
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(100.dp),
+                    .height(120.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.Bottom
             ) {
@@ -140,16 +122,22 @@ fun AnalyticsSpendingCard(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable { selectedIndex = index },
+                            .clip(RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.BottomCenter
                     ) {
+                        val barsWidth = when(selectedTimeframe) {
+                            "Week" -> 24.dp
+                            "Month" -> 32.dp
+                            "Year" -> 18.dp
+                            else -> 18.dp
+                        }
                         Box(
                             modifier = Modifier
-                                .width(if (isWeekMode) 24.dp else 42.dp)
-                                .height((90 * item.heightRatio).coerceAtLeast(14f).dp)
-                                .clip(RoundedCornerShape(14.dp))
+                                .width(barsWidth)
+                                .height((110 * item.heightRatio).coerceAtLeast(14f).dp)
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(if (isSelected) Color.Black else Color(0xFFE5E7EB))
+                                .clickable { selectedIndex = index }
                         )
                     }
                 }

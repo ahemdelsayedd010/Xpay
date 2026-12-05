@@ -13,16 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,45 +31,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
-import com.example.xpay.ui.cards.MonthlyLimitCard
+import com.example.xpay.ui.AppViewModelProvider
+import com.example.xpay.ui.components.AmountText
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 
-private val sampleCategories = listOf(
-    CategoryExpense(
-        categoryName = "Food",
-        transactionCount = 5,
-        amountCents = 6291L, // $6,291.00
-        percentage = 74,
-        iconId = R.drawable.fork_knife,
-        iconBgColor = Color(0xFFFFF7E6),  // Soft warm amber background
-        iconTintColor = Color(0xFFD97706)  // Dark amber icon tint
-    ),
-    CategoryExpense(
-        categoryName = "Transfers",
-        transactionCount = 3,
-        amountCents = 1830L, // $1,830.00
-        percentage = 21,
-        iconId = R.drawable.ic_arrow_up_right,
-        iconBgColor = Color(0xFFE6F4EA),  // Soft green background
-        iconTintColor = Color(0xFF137333)  // Dark green icon tint
-    ),
-    CategoryExpense(
-        categoryName = "Subscriptions",
-        transactionCount = 3,
-        amountCents = 424L,  // $424.00
-        percentage = 5,
-        iconId = R.drawable.ic_arrows_left_right,
-        iconBgColor = Color(0xFFFCE8E6),  // Soft pink background
-        iconTintColor = Color(0xFFC5221F)  // Dark red icon tint
-    )
-)
-
 @Composable
-fun AnalyticsScreen() {
-    var selectedTimeframe by remember { mutableStateOf("Week") }
-    var showSimulateSheet by remember { mutableStateOf(false) }
+fun AnalyticsScreen(
+    viewModel: AnalyticsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     Box(
         modifier = Modifier
@@ -83,13 +56,13 @@ fun AnalyticsScreen() {
                 .statusBarsPadding()
         ) {
             AnalyticsTopSection(
-                selectedOption = selectedTimeframe,
+                selectedOption = uiState.timeframe,
                 onOptionSelected = { newOption ->
-                    selectedTimeframe = newOption
+                    viewModel.setTimeframe(newOption)
                 }
             )
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             // Scrollable Content
             Column(
@@ -98,78 +71,141 @@ fun AnalyticsScreen() {
                     .padding(horizontal = 12.dp)
                     .verticalScroll(rememberScrollState())
             ) {
-                // Spending Bar Chart Card (Dual Week/Month mode)
-                AnalyticsSpendingCard(selectedTimeframe = selectedTimeframe)
 
-                Spacer(modifier = Modifier.height(24.dp))
-                MonthlyLimitCard()
+                // Total spent and spending rate
+                TotalSpentSection(
+                    totalSpent = uiState.totalSpentCents,
+                    rateSpent = 12,
+                    selectedTimer = uiState.timeframe,
+                    negativeRate = false
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
-                TopCategoriesSection(
-                    categoriesExpense = sampleCategories,
-                    onSimulateClick = { showSimulateSheet = true }
-                )
+
+                // Spending Bar Chart Card (Dual Week/Month mode)
+                AnalyticsSpendingCard(selectedTimeframe = uiState.timeframe)
+
+                Spacer(modifier = Modifier.height(12.dp))
+
 
                 Spacer(modifier = Modifier.height(100.dp)) // Extra space for floating bottom bar
             }
-        }
-
-        // Modal Bottom Sheet Dialog for Expense Simulation
-        if (showSimulateSheet) {
-            SimulateExpenseSheet(
-                onDismiss = { showSimulateSheet = false },
-                onAddExpense = { merchant, amountCents, category ->
-                    // Expense simulation callback
-                    showSimulateSheet = false
-                }
-            )
         }
     }
 }
 
 @Composable
 fun AnalyticsTopSection(
+    onAddCategory: () -> Unit = {},
     selectedOption: String = "Week",
     onOptionSelected: (String) -> Unit = {}
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = 12.dp)
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(Color.White)
-                .clickable { /* back action */ },
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_caret_left),
-                contentDescription = "back arrow",
-                tint = Color.Black,
-                modifier = Modifier.size(20.dp)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .clickable { /* back action */ },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_caret_left),
+                    contentDescription = "back arrow",
+                    tint = Color.Black,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = "Analytics",
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp,
+                color = Color.Black
             )
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color.White)
+                    .clickable { onAddCategory() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_plus),
+                    contentDescription = "add new category",
+                    tint = Color.Black,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
+        Spacer(modifier = Modifier.height(12.dp))
+
+        TimeframeSegmentedToggle(
+            selectedOption = selectedOption,
+            onOptionSelected = onOptionSelected
+        )
+    }
+}
+
+@Composable
+fun TotalSpentSection(
+    totalSpent: Long,
+    rateSpent: Int,
+    selectedTimer: String = "Month",
+    negativeRate: Boolean = false
+) {
+    val iconRate = if (negativeRate) R.drawable.ic_trend_down else R.drawable.ic_trend_up
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
         Text(
-            text = "Analytics",
-            fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            color = Color.Black,
+            text = "Total Spent",
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color.Gray
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        AmountText(
+            amountCents = totalSpent,
+            fontSize = 32.sp
         )
         Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center
+                .background(if (negativeRate) Color(0xFFFDEAE8) else Color(0xFFE8F8F0))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
         ) {
-            TimeframeSegmentedToggle(
-                selectedOption = selectedOption,
-                onOptionSelected = onOptionSelected
-            )
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val textColor = if (negativeRate) Color(0xFFE74C3C) else Color(0xFF2ECC71)
+                Icon(
+                    painter = painterResource(iconRate),
+                    contentDescription = "rating icon",
+                    tint = textColor,
+                    modifier = Modifier.size(12.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "$rateSpent% vs Last $selectedTimer",
+                    fontSize = 11.sp,
+                    color = textColor
+                )
+            }
         }
     }
 }
@@ -179,11 +215,12 @@ fun TimeframeSegmentedToggle(
     selectedOption: String = "Week",
     onOptionSelected: (String) -> Unit = {}
 ) {
-    val options = listOf("Week", "Month")
+    val options = listOf("Week", "Month", "Year")
 
     Row(
         modifier = Modifier
-            .clip(CircleShape)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
             .background(Color.White)
             .padding(3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -192,15 +229,16 @@ fun TimeframeSegmentedToggle(
             val isSelected = (option == selectedOption)
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(RoundedCornerShape(12.dp))
                     .background(if (isSelected) Color.Black else Color.Transparent)
                     .clickable { onOptionSelected(option) }
+                    .weight(1f)
                     .padding(horizontal = 16.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = option,
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) Color.White else Color(0xFF8E8E93)
                 )
