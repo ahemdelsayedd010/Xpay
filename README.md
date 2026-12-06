@@ -10,9 +10,13 @@ An Android mobile banking and financial tracking application built with Jetpack 
 | :---: | :---: | :---: | :---: |
 | ![Home Screen](docs/screenshots/home.png) | ![My Cards Screen](docs/screenshots/cards.png) | ![Analytics Screen](docs/screenshots/analytics.png) | ![Settings Screen](docs/screenshots/settings.png) |
 
-### Analytics Screen Demo
+<br>
 
-![Analytics Screen Demo](docs/screenshots/analytics_demo.gif)
+<div align="center">
+  <h3>Analytics Screen Demo</h3>
+  <br>
+  <img src="docs/screenshots/analytics_demo.gif" alt="Analytics Screen Demo" width="320" />
+</div>
 
 ---
 
