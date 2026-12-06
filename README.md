@@ -4,21 +4,15 @@ A pixel-perfect, feature-rich Android mobile banking & financial tracking applic
 
 ---
 
-## 📸 Screenshots
 
 | Home Screen | My Cards | Add Card Sheet | Set Monthly Limit |
 | :---: | :---: | :---: | :---: |
 | ![HomeScreen](docs/screenshots/home.png) | ![CardsScreen](docs/screenshots/cards.png) | ![AddCardSheet](docs/screenshots/add_card.png) | ![MonthlyLimitSheet](docs/screenshots/monthly_limit.png) |
 
-| Analytics & Trends | Spending by Category | Transactions History | Dark/Light Theming |
-| :---: | :---: | :---: | :---: |
-| ![AnalyticsScreen](docs/screenshots/analytics.png) | ![SpendingByCategory](docs/screenshots/category_donut.png) | ![AllTransactions](docs/screenshots/transactions.png) | ![Theme](docs/screenshots/theme.png) |
-
-> 💡 *To display your screenshots, place your image files inside `docs/screenshots/` and update the file paths above!*
 
 ---
 
-## ✨ Features
+## Features
 
 ### 1. 📊 Interactive Analytics & Insights
 - **Spending Trend Bar Chart**: Interactive daily, weekly, and monthly spending capsule charts with dashed gridlines, custom Y-axis pricing, and floating tooltip badges.
@@ -54,7 +48,7 @@ A pixel-perfect, feature-rich Android mobile banking & financial tracking applic
 
 ---
 
-## 📂 Project Structure
+## Project Structure
 
 ```text
 com.example.xpay
@@ -81,15 +75,4 @@ com.example.xpay
 └── navigation                    # Jetpack Compose Navigation & BottomNavigation
 ```
 
----
 
-## 🚀 Getting Started
-
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/your-username/Xpay.git
-   ```
-2. **Open in Android Studio**:
-   Open Android Studio and sync Gradle dependencies.
-3. **Run the Application**:
-   Select an Android Emulator or connected physical device running Android 8.0+ (API 26+) and click **Run** (`Shift + F10`).
