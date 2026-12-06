@@ -38,13 +38,13 @@ import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.AmountText
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
+import kotlin.math.abs
 
 @Composable
 fun AnalyticsScreen(
     viewModel: AnalyticsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
 
     Box(
         modifier = Modifier
@@ -73,19 +73,39 @@ fun AnalyticsScreen(
                     .verticalScroll(rememberScrollState())
             ) {
 
+                val percentChange = uiState.insight?.percentChange ?: 0
+                val isNegative = percentChange > 0 // Spent more = negative trend (red)
+
                 // Total spent and spending rate
                 TotalSpentSection(
                     totalSpent = uiState.totalSpentCents,
-                    rateSpent = 12,
+                    rateSpent = abs(percentChange),
                     selectedTimer = uiState.timeframe,
-                    negativeRate = false
+                    negativeRate = isNegative
                 )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Spending Bar Chart Card (Dual Week/Month mode)
+                // Spending Bar Chart Card
                 AnalyticsSpendingCard(selectedTimeframe = uiState.timeframe)
 
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Spending By Category Card
+                SpendingByCategoryCard(
+                    categories = uiState.topCategories,
+                    totalSpentCents = uiState.totalSpentCents
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Spending Insight Banner
+                uiState.insight?.let { insight ->
+                    SpendingInsightBanner(
+                        text = buildInsightText(insight, uiState.timeframe),
+                        iconRes = if (isNegative) R.drawable.ic_trend_up else R.drawable.ic_trend_down
+                    )
+                }
 
                 Spacer(modifier = Modifier.height(100.dp)) // Extra space for floating bottom bar
             }
@@ -164,7 +184,7 @@ fun TotalSpentSection(
     selectedTimer: String = "Month",
     negativeRate: Boolean = false
 ) {
-    val iconRate = if (negativeRate) R.drawable.ic_trend_down else R.drawable.ic_trend_up
+    val iconRate = if (negativeRate) R.drawable.ic_trend_up else R.drawable.ic_trend_down
 
     Column(
         modifier = Modifier.fillMaxWidth(),

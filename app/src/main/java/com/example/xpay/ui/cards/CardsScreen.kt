@@ -49,6 +49,7 @@ import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 import com.example.xpay.ui.transactions.AllTransactionsViewModel
+import kotlin.random.Random
 
 private val sampleCardActions = listOf(
     Action("Freeze", R.drawable.ic_scan),
@@ -299,7 +300,7 @@ fun CardDetails(
             .height(210.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))
-            .background(card.cardBg ?: Color.Black)
+            .background(card.cardBg ?: Color(0xFF0F0F11))
             .clickable { onClick() }
             .padding(20.dp)
     ) {

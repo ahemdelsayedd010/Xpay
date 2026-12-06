@@ -66,14 +66,15 @@ import kotlinx.coroutines.launch
 data class CardBrandOption(
     val id: String,
     val name: String,
+    val cardBg: Color,
     @param:DrawableRes val iconResId: Int
 )
 
 private val cardBrandOptions = listOf(
-    CardBrandOption("MASTERCARD", "Mastercard", R.drawable.ic_mastercard3_foreground),
-    CardBrandOption("VISA", "Visa", R.drawable.ic_visa2_foreground),
-    CardBrandOption("PAYPAL", "PayPal", R.drawable.ic_paypal_foreground),
-    CardBrandOption("OTHER", "Other", R.drawable.ic_plus)
+    CardBrandOption("MASTERCARD", "Mastercard",Color.Black, R.drawable.ic_mastercard3_foreground),
+    CardBrandOption("VISA", "Visa", Color.DarkGray,R.drawable.ic_visa2_foreground),
+    CardBrandOption("PAYPAL", "PayPal", Color.Blue,R.drawable.ic_paypal_foreground),
+    CardBrandOption("OTHER", "Other", Color.Black,R.drawable.ic_plus)
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -227,7 +228,10 @@ fun AddCardSheet(
             Button(
                 onClick = {
                     parsedExpiry?.let { (month, year) ->
-                        val brandRes = cardBrandOptions.find { it.id == brandId }?.iconResId ?: R.drawable.ic_mastercard3_foreground
+                        val selectedOption = cardBrandOptions.find { it.id == brandId }
+                        val brandRes = selectedOption?.iconResId ?: R.drawable.ic_mastercard3_foreground
+                        val brandBg = selectedOption?.cardBg ?: Color(0xFF0F0F11)
+
                         onAddNewCard(
                             Card(
                                 brandId = brandRes,
@@ -237,7 +241,7 @@ fun AddCardSheet(
                                 expiryMonth = month,
                                 expiryYear = year,
                                 cardType = "Virtual Card",
-                                cardBg = Color(0xFF0F0F11)
+                                cardBg = brandBg
                             )
                         )
                         closeSheet()

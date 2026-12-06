@@ -10,8 +10,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Calendar
 
@@ -19,6 +19,7 @@ data class AnalyticsUiState(
     val timeframe: String = "Week",
     val topCategories: List<CategoryExpense> = emptyList(),
     val totalSpentCents: Long = 0L,
+    val insight: SpendingInsight? = null,
     val isLoading: Boolean = false
 )
 
@@ -31,10 +32,15 @@ class AnalyticsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<AnalyticsUiState> = _timeframe.flatMapLatest { timeframe ->
         val (from, to) = getTimeRange(timeframe)
-        transactionRepository.categoryTotals(from, to).map { totals ->
-            val grandTotalCents = totals.sumOf { it.totalCents }
+        val (prevFrom, prevTo) = getPreviousTimeRange(from, to)
 
-            val mappedCategories = totals.map { item ->
+        combine(
+            transactionRepository.categoryTotals(from, to),
+            transactionRepository.categoryTotals(prevFrom, prevTo)
+        ) { currentTotals, previousTotals ->
+            val grandTotalCents = currentTotals.sumOf { it.totalCents }
+
+            val mappedCategories = currentTotals.map { item ->
                 val percentage = if (grandTotalCents > 0) {
                     ((item.totalCents.toDouble() / grandTotalCents.toDouble()) * 100).toInt()
                 } else 0
@@ -52,10 +58,13 @@ class AnalyticsViewModel(
                 )
             }
 
+            val insight = calculateSpendingInsight(currentTotals, previousTotals)
+
             AnalyticsUiState(
                 timeframe = timeframe,
                 topCategories = mappedCategories,
                 totalSpentCents = grandTotalCents,
+                insight = insight,
                 isLoading = false
             )
         }
@@ -80,6 +89,11 @@ class AnalyticsViewModel(
         }
         val from = calendar.timeInMillis
         return Pair(from, to)
+    }
+
+    private fun getPreviousTimeRange(from: Long, to: Long): Pair<Long, Long> {
+        val duration = to - from
+        return Pair(from - duration, from)
     }
 
     private fun getCategoryVisuals(category: Category): Triple<Int, Color, Color> {
