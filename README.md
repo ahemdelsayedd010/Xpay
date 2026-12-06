@@ -7,7 +7,7 @@ A pixel-perfect, feature-rich Android mobile banking & financial tracking applic
 
 | Home Screen | My Cards | Add Card Sheet | Set Monthly Limit |
 | :---: | :---: | :---: | :---: |
-| ![HomeScreen](docs/screenshots/home.png) | ![CardsScreen](docs/screenshots/cards.png) | ![AddCardSheet](docs/screenshots/add_card.png) | ![MonthlyLimitSheet](docs/screenshots/monthly_limit.png) |
+| ![HomeScreen](C:\Quick Access\Xpay\0.jpeg) | ![CardsScreen](docs/screenshots/cards.png) | ![AddCardSheet](docs/screenshots/add_card.png) | ![MonthlyLimitSheet](docs/screenshots/monthly_limit.png) |
 
 
 ---
