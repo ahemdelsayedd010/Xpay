@@ -1,11 +1,12 @@
 package com.example.xpay
 
 import android.app.Application
-import android.util.Log
 import androidx.room.Room
 import com.example.xpay.data.local.AppDatabase
 import com.example.xpay.data.local.DatabaseSeeder
-import com.example.xpay.data.repository.*
+import com.example.xpay.data.repository.AccountRepository
+import com.example.xpay.data.repository.CardRepository
+import com.example.xpay.data.repository.TransactionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -22,12 +23,13 @@ class XpayApp : Application() {
     }
 
     val cardRepository by lazy {
-        CardRepository(database.cardDao())
+        CardRepository(database.cardDao(), database.transactionDao())
     }
 
     val accountRepository by lazy {
         AccountRepository(database.userAccountDao())
     }
+
     override fun onCreate() {
         super.onCreate()
         CoroutineScope(Dispatchers.IO).launch {

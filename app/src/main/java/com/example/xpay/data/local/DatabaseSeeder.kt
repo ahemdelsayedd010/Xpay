@@ -46,43 +46,96 @@ object DatabaseSeeder {
         }
     }
 
-    private class Template(
-        val category: Category,
-        val type: TransactionType,
-        val merchants: List<String>,
-        val minCents: Long,
-        val maxCents: Long
-    )
-
     private fun fakeTransactions(): List<TransactionEntity> {
-        val random = Random(42)                       // same fake data every time
+        val list = mutableListOf<TransactionEntity>()
         val now = System.currentTimeMillis()
         val day = TimeUnit.DAYS.toMillis(1)
+        val random = Random(42)
 
-        val food = Template(Category.FOOD, TransactionType.EXPENSE,
-            listOf("Uber Eats", "Starbucks", "McDonald's", "Talabat"), 1_500, 12_000)
-        val subs = Template(Category.SUBSCRIPTIONS, TransactionType.EXPENSE,
-            listOf("Apple Music", "Netflix", "Spotify", "Amazon Prime"), 1_000, 6_000)
-        val transfers = Template(Category.TRANSFERS, TransactionType.EXPENSE,
-            listOf("To John Chris", "To Sara Ali"), 10_000, 90_000)
-        val income = Template(Category.INCOME, TransactionType.INCOME,
-            listOf("From Luke Kamaru", "X Payout", "Salary"), 20_000, 150_000)
+        val foodMerchants = listOf("Starbucks", "Uber Eats", "McDonald's", "Talabat", "Kazion")
+        val subMerchants = listOf("Netflix", "Spotify", "Amazon Prime", "Apple Music")
+        val transferMerchants = listOf("To John Chris", "To Sara Ali", "To Luke Kamaru")
 
-        // 45% food, 20% subscriptions, 10% transfers, 15% income, 10% received transfers
-        val pool = List(45) { food } + List(20) { subs } + List(10) { transfers } + List(15) { income }
+        // 1. Generate daily transactions for last 14 days (Current week + Previous week for comparison)
+        for (i in 0..13) {
+            val ts = now - (i * day)
+            list.add(
+                TransactionEntity(
+                    accountId = ACCOUNT_ID,
+                    cardId = CARD_ID,
+                    category = Category.FOOD,
+                    type = TransactionType.EXPENSE,
+                    amountCents = random.nextLong(2_500L, 12_500L),
+                    status = TransactionStatus.COMPLETED,
+                    merchant = foodMerchants[i % foodMerchants.size],
+                    timestamp = ts
+                )
+            )
+            if (i % 2 == 0) {
+                list.add(
+                    TransactionEntity(
+                        accountId = ACCOUNT_ID,
+                        cardId = CARD_ID,
+                        category = Category.SUBSCRIPTIONS,
+                        type = TransactionType.EXPENSE,
+                        amountCents = random.nextLong(1_800L, 6_000L),
+                        status = TransactionStatus.COMPLETED,
+                        merchant = subMerchants[i % subMerchants.size],
+                        timestamp = ts
+                    )
+                )
+            }
+            if (i % 3 == 0) {
+                list.add(
+                    TransactionEntity(
+                        accountId = ACCOUNT_ID,
+                        cardId = CARD_ID,
+                        category = Category.TRANSFERS,
+                        type = TransactionType.EXPENSE,
+                        amountCents = random.nextLong(15_000L, 85_000L),
+                        status = TransactionStatus.COMPLETED,
+                        merchant = transferMerchants[(i / 3) % transferMerchants.size],
+                        timestamp = ts
+                    )
+                )
+            }
+            if (i % 5 == 0) {
+                list.add(
+                    TransactionEntity(
+                        accountId = ACCOUNT_ID,
+                        category = Category.INCOME,
+                        type = TransactionType.INCOME,
+                        amountCents = random.nextLong(50_000L, 150_000L),
+                        status = TransactionStatus.COMPLETED,
+                        merchant = "Salary / Payout",
+                        timestamp = ts
+                    )
+                )
+            }
+        }
 
-        return List(60) {
-            val t = pool[random.nextInt(pool.size)]
-            TransactionEntity(
-                accountId = ACCOUNT_ID,
-                cardId = if (t.type == TransactionType.EXPENSE) CARD_ID else null,
-                category = t.category,
-                type = t.type,
-                amountCents = random.nextLong(t.minCents, t.maxCents + 1),
-                status = TransactionStatus.COMPLETED,
-                merchant = t.merchants[random.nextInt(t.merchants.size)],
-                timestamp = now - random.nextInt(0, 90) * day - random.nextLong(0, day)
+        // 2. Generate historical transactions across last 90 days for Month & Year analytics
+        for (i in 15..90 step 2) {
+            val ts = now - (i * day)
+            val cat = when (i % 3) {
+                0 -> Category.FOOD
+                1 -> Category.SUBSCRIPTIONS
+                else -> Category.TRANSFERS
+            }
+            list.add(
+                TransactionEntity(
+                    accountId = ACCOUNT_ID,
+                    cardId = CARD_ID,
+                    category = cat,
+                    type = TransactionType.EXPENSE,
+                    amountCents = random.nextLong(3_000L, 45_000L),
+                    status = TransactionStatus.COMPLETED,
+                    merchant = foodMerchants[i % foodMerchants.size],
+                    timestamp = ts
+                )
             )
         }
+
+        return list
     }
 }

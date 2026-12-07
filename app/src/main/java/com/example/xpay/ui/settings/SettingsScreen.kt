@@ -39,6 +39,7 @@ import com.example.xpay.ui.theme.XpayTheme
 
 private val accountFeatures = listOf(
     Feature("Account Profile", R.drawable.ic_account_profile, "Ahmed Elsayed"),
+    Feature("SMS", R.drawable.ic_sms,""),
     Feature("Notifications", R.drawable.ic_bell_simple, "Enabled"),
     Feature("Security & PIN", R.drawable.ic_lock, "Protected")
 )

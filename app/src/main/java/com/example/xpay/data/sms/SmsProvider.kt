@@ -27,25 +27,25 @@ sealed interface ImportResult {
 
 /**
  * Pure Kotlin SMS Parser with support for:
- * - Filter OTPs/ads/non-transactions
+ * - Strict filtering of OTPs, ads, and non-transactions
  * - Arabic (٠-٩) and ASCII (0-9) digit normalization
- * - BigDecimal parsing for amounts
+ * - BigDecimal parsing for amounts and balances
  */
 class SmsTransactionParser {
 
     private val otpKeywords = listOf(
-        "otp", "code", "verification", "passcode", "password", "activation",
-        "رمز التحقق", "كود التفعيل", "رمز", "تفعيل"
+        "otp", "verification", "passcode", "password", "activation",
+        "رمز التحقق", "كود التفعيل", "رمز تفعيل", "الكود otp"
     )
 
     private val expenseKeywords = listOf(
-        "debit", "purchase", "spent", "paid", "withdrawn", "payment", "atm",
+        "debit", "debited", "purchase", "spent", "paid", "withdrawn", "payment", "atm",
         "خصم", "شراء", "دفع", "سحب", "مشتريات"
     )
 
     private val incomeKeywords = listOf(
-        "credit", "received", "deposited", "refund", "added",
-        "إيداع", "إضافة", "استرداد", "تحويل وارد"
+        "credit", "credited", "received", "deposited", "refund", "added", "salary",
+        "إيداع", "إضافة", "استرداد", "تحويل وارد", "إضافة الراتب"
     )
 
     fun parse(body: String): ParsedSms? {
@@ -54,12 +54,12 @@ class SmsTransactionParser {
         val normalizedBody = convertArabicDigits(body)
         val lowerBody = normalizedBody.lowercase()
 
-        // 1. Ignore OTPs / non-financial messages
-        if (otpKeywords.any { lowerBody.contains(it) } && !hasFinancialIndicators(lowerBody)) {
+        // 1. Unconditionally ignore OTPs / verification codes
+        if (otpKeywords.any { lowerBody.contains(it) }) {
             return null
         }
 
-        // 2. Extract Card Last4 (matches "card 4172", "ending in 4172", "**4172", "بطاقة 4172")
+        // 2. Extract Card Last4 (matches "card ****1713", "card 1713", "ending in 1713", "xxxx-1713", "بطاقة 1713")
         val last4 = extractLast4(normalizedBody) ?: return null
 
         // 3. Determine transaction type (EXPENSE vs INCOME)
@@ -67,7 +67,7 @@ class SmsTransactionParser {
         val isIncome = incomeKeywords.any { lowerBody.contains(it) }
 
         if (!isExpense && !isIncome) return null
-        val type = if (isIncome) TransactionType.INCOME else TransactionType.EXPENSE
+        val type = if (isIncome && !isExpense) TransactionType.INCOME else TransactionType.EXPENSE
 
         // 4. Extract Amount using BigDecimal
         val amountCents = extractAmountCents(normalizedBody) ?: return null
@@ -87,18 +87,13 @@ class SmsTransactionParser {
         )
     }
 
-    private fun hasFinancialIndicators(text: String): Boolean {
-        return text.contains("egp") || text.contains("usd") || text.contains("eur") ||
-                text.contains("ج.م") || text.contains("جنيه") || text.contains("card") || text.contains("بطاقة")
-    }
-
     private fun extractLast4(text: String): String? {
-        val regex = Regex("""(?i)(?:card|account|acct|ending|#|\*|بطاقة|حساب)?\s*(?:in|with|\*)*\s*(\d{4})""")
+        val regex = Regex("""(?i)(?:card|account|acct|ending|#|\*|بطاقة|حساب|رقم)?\s*(?:in|with|\*|x|-)*\s*(\d{4})""")
         return regex.find(text)?.groupValues?.get(1)
     }
 
     private fun extractAmountCents(text: String): Long? {
-        val regex = Regex("""(?i)(?:amount|egp|usd|eur|ج\.م|جنيه|بمبلغ|مبلغ)?\s*([\d,]+\.?\d*)""")
+        val regex = Regex("""(?i)(?:debited by|credited with|amount|egp|usd|eur|ج\.م|جنيه|بمبلغ|مبلغ)\s*(?:egp|usd|eur|ج\.m)?\s*([\d,]+\.\d{2}|[\d,]+)""")
         for (match in regex.findAll(text)) {
             val rawStr = match.groupValues[1].replace(",", "")
             try {
@@ -113,10 +108,10 @@ class SmsTransactionParser {
     }
 
     private fun extractBalanceCents(text: String): Long? {
-        val regex = Regex("""(?i)(?:bal|balance|available|الرصيد|المتاح)?\s*(?:is|:)?\s*(?:egp|usd|eur|ج\.م)?\s*([\d,]+\.?\d*)""")
-        val matches = regex.findAll(text).toList()
-        if (matches.size > 1) {
-            val rawStr = matches.last().groupValues[1].replace(",", "")
+        val regex = Regex("""(?i)(?:bal|balance|available|الرصيد|المتاح)\s*(?:now|is|:)?\s*(?:egp|usd|eur|ج\.م)?\s*([\d,]+\.\d{2}|[\d,]+)""")
+        val match = regex.find(text)
+        if (match != null) {
+            val rawStr = match.groupValues[1].replace(",", "")
             try {
                 val bd = BigDecimal(rawStr)
                 return (bd * BigDecimal(100)).toLong()
@@ -136,7 +131,7 @@ class SmsTransactionParser {
     }
 
     private fun extractMerchant(text: String): String? {
-        val regex = Regex("""(?i)(?:at|at merchant|from|لدى|عند)\s+([A-Za-z0-9\s._-]+?)(?=\s+(?:on|date|card|bal|EGP|ج\.م)|\.|$)""")
+        val regex = Regex("""(?i)(?:at|from|لدى|عند)\s+([A-Za-z0-9\s._-]+?)(?=\s+(?:on|date|card|bal|available|EGP|ج\.م)|\.|,|$)""")
         return regex.find(text)?.groupValues?.get(1)?.trim()
     }
 
@@ -171,7 +166,12 @@ class SmsImporter(private val db: AppDatabase) {
 
     private val parser = SmsTransactionParser()
 
-    suspend fun import(sender: String?, body: String, receivedAt: Long): ImportResult {
+    suspend fun import(sender: String?, body: String, receivedAt: Long, configuredBankSender: String? = null): ImportResult {
+        if (!configuredBankSender.isNullOrBlank()) {
+            if (sender == null || !sender.contains(configuredBankSender, ignoreCase = true)) {
+                return ImportResult.NotATransaction
+            }
+        }
         val parsed = parser.parse(body) ?: return ImportResult.NotATransaction
 
         // Deduplication hash based on SMS body and metadata

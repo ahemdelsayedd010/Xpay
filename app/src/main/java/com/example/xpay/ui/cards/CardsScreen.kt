@@ -39,17 +39,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
-import com.example.xpay.data.model.TransactionStatus
-import com.example.xpay.data.model.TransactionsFilter
 import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
-import com.example.xpay.ui.components.Transaction
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 import com.example.xpay.ui.transactions.AllTransactionsViewModel
-import kotlin.random.Random
 
 private val sampleCardActions = listOf(
     Action("Freeze", R.drawable.ic_scan),

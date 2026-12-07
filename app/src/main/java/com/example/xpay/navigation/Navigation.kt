@@ -56,7 +56,6 @@ fun Navigation(navController: NavHostController) {
             composable("AllTransactions") {
                 AllTransactionsScreen(onBackClick = { navController.popBackStack() })
             }
-
         }
 
         // Global Floating Bottom Navigation Bar (Optimized for instant switching)

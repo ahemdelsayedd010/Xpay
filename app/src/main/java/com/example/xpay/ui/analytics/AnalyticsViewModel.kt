@@ -4,7 +4,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.xpay.R
+import com.example.xpay.data.SpendBarItem
+import com.example.xpay.data.local.entities.TransactionEntity
 import com.example.xpay.data.model.Category
+import com.example.xpay.data.model.TransactionType
 import com.example.xpay.data.repository.TransactionRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,6 +23,7 @@ data class AnalyticsUiState(
     val topCategories: List<CategoryExpense> = emptyList(),
     val totalSpentCents: Long = 0L,
     val insight: SpendingInsight? = null,
+    val spendBars: List<SpendBarItem> = emptyList(),
     val isLoading: Boolean = false
 )
 
@@ -36,8 +40,9 @@ class AnalyticsViewModel(
 
         combine(
             transactionRepository.categoryTotals(from, to),
-            transactionRepository.categoryTotals(prevFrom, prevTo)
-        ) { currentTotals, previousTotals ->
+            transactionRepository.categoryTotals(prevFrom, prevTo),
+            transactionRepository.allTransactions
+        ) { currentTotals, previousTotals, allTx ->
             val grandTotalCents = currentTotals.sumOf { it.totalCents }
 
             val mappedCategories = currentTotals.map { item ->
@@ -59,12 +64,14 @@ class AnalyticsViewModel(
             }
 
             val insight = calculateSpendingInsight(currentTotals, previousTotals)
+            val spendBars = calculateRealSpendBars(allTx, timeframe, from, to)
 
             AnalyticsUiState(
                 timeframe = timeframe,
                 topCategories = mappedCategories,
                 totalSpentCents = grandTotalCents,
                 insight = insight,
+                spendBars = spendBars,
                 isLoading = false
             )
         }
@@ -94,6 +101,76 @@ class AnalyticsViewModel(
     private fun getPreviousTimeRange(from: Long, to: Long): Pair<Long, Long> {
         val duration = to - from
         return Pair(from - duration, from)
+    }
+
+    private fun calculateRealSpendBars(
+        transactions: List<TransactionEntity>,
+        timeframe: String,
+        from: Long,
+        to: Long
+    ): List<SpendBarItem> {
+        val expenses = transactions.filter {
+            it.type == TransactionType.EXPENSE && it.timestamp in from..to
+        }
+
+        return when (timeframe) {
+            "Week" -> {
+                val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                val dayTotals = LongArray(7)
+                val cal = Calendar.getInstance()
+
+                for (t in expenses) {
+                    cal.timeInMillis = t.timestamp
+                    val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+                    val idx = (dayOfWeek + 5) % 7
+                    dayTotals[idx] += t.amountCents
+                }
+
+                val maxVal = dayTotals.maxOrNull() ?: 0L
+                days.mapIndexed { idx, label ->
+                    val amt = dayTotals[idx]
+                    val ratio = if (maxVal > 0L) (amt.toFloat() / maxVal.toFloat()) else 0f
+                    SpendBarItem(label = label, title = "$label (This Week)", amountCents = amt, heightRatio = ratio)
+                }
+            }
+            "Month" -> {
+                val weekTotals = LongArray(4)
+                val weekLen = ((to - from) / 4).coerceAtLeast(1L)
+
+                for (t in expenses) {
+                    val offset = (t.timestamp - from).coerceAtLeast(0L)
+                    val wIdx = ((offset / weekLen).toInt()).coerceIn(0, 3)
+                    weekTotals[wIdx] += t.amountCents
+                }
+
+                val maxVal = weekTotals.maxOrNull() ?: 0L
+                listOf("W1", "W2", "W3", "W4").mapIndexed { idx, label ->
+                    val amt = weekTotals[idx]
+                    val ratio = if (maxVal > 0L) (amt.toFloat() / maxVal.toFloat()) else 0f
+                    SpendBarItem(label = label, title = "Week ${idx + 1}", amountCents = amt, heightRatio = ratio)
+                }
+            }
+            "Year" -> {
+                val monthLabels = listOf("J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+                val monthTitles = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+                val monthTotals = LongArray(12)
+                val cal = Calendar.getInstance()
+
+                for (t in expenses) {
+                    cal.timeInMillis = t.timestamp
+                    val mIdx = cal.get(Calendar.MONTH).coerceIn(0, 11)
+                    monthTotals[mIdx] += t.amountCents
+                }
+
+                val maxVal = monthTotals.maxOrNull() ?: 0L
+                monthLabels.mapIndexed { idx, label ->
+                    val amt = monthTotals[idx]
+                    val ratio = if (maxVal > 0L) (amt.toFloat() / maxVal.toFloat()) else 0f
+                    SpendBarItem(label = label, title = monthTitles[idx], amountCents = amt, heightRatio = ratio)
+                }
+            }
+            else -> emptyList()
+        }
     }
 
     private fun getCategoryVisuals(category: Category): Triple<Int, Color, Color> {

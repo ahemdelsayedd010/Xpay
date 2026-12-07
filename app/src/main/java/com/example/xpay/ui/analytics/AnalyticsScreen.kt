@@ -87,7 +87,10 @@ fun AnalyticsScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Spending Bar Chart Card
-                AnalyticsSpendingCard(selectedTimeframe = uiState.timeframe)
+                AnalyticsSpendingCard(
+                    selectedTimeframe = uiState.timeframe,
+                    bars = if (uiState.spendBars.any { it.amountCents > 0L }) uiState.spendBars else emptyList()
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 

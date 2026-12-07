@@ -27,6 +27,9 @@ interface TransactionDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAllTransactions(transactions: List<TransactionEntity>)
 
+    @Query("UPDATE transactions SET cardId = :cardId WHERE cardId IS NULL AND smsHash LIKE '%' || :last4 || '%'")
+    suspend fun linkUnlinkedTransactionsToCard(cardId: String, last4: String)
+
     @Query("""
         SELECT category, COUNT(*) AS transactionCount, SUM(amountCents) AS totalCents
         FROM transactions
