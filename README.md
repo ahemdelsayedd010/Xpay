@@ -1,3 +1,9 @@
+<div align="center">
+  <img src="docs/screenshots/Xpay.png" alt="Xpay Banner" fill="true" />
+</div>
+
+<br>
+
 # Xpay
 
 An Android mobile banking and financial tracking application built with Jetpack Compose, Material 3, Room Database, and Kotlin Coroutines/Flows.
@@ -6,16 +12,29 @@ An Android mobile banking and financial tracking application built with Jetpack 
 
 ## Screenshots
 
-| Home Screen | My Cards | Analytics | Settings |
-| :---: | :---: | :---: | :---: |
-| ![Home Screen](docs/screenshots/home.png) | ![My Cards Screen](docs/screenshots/cards.png) | ![Analytics Screen](docs/screenshots/analytics.png) | ![Settings Screen](docs/screenshots/settings.png) |
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="25%"><b>Home Screen</b></td>
+      <td align="center" width="25%"><b>My Cards</b></td>
+      <td align="center" width="25%"><b>Analytics</b></td>
+      <td align="center" width="25%"><b>Settings</b></td>
+    </tr>
+    <tr>
+      <td align="center"><img src="docs/screenshots/home.png" alt="Home Screen" width="220" style="border-radius: 12px;" /></td>
+      <td align="center"><img src="docs/screenshots/cards.png" alt="My Cards Screen" width="220" style="border-radius: 12px;" /></td>
+      <td align="center"><img src="docs/screenshots/analytics.png" alt="Analytics Screen" width="220" style="border-radius: 12px;" /></td>
+      <td align="center"><img src="docs/screenshots/settings.png" alt="Settings Screen" width="220" style="border-radius: 12px;" /></td>
+    </tr>
+  </table>
+</div>
 
 <br>
 
 <div align="center">
   <h3>Analytics Screen Demo</h3>
   <br>
-  <img src="docs/screenshots/analytics_demo.gif" alt="Analytics Screen Demo" width="320" />
+  <img src="docs/screenshots/analytics_demo.gif" alt="Analytics Screen Demo" width="280" style="border-radius: 12px;" />
 </div>
 
 ---
@@ -31,7 +50,7 @@ An Android mobile banking and financial tracking application built with Jetpack 
 
 ## Tech Stack & Architecture
 
-- **UI**: Jetpack Compose, Material 3, Custom Typography (Lexend & Roboto)
+- **UI**: Jetpack Compose, Material 3, Custom Typography, Canvas Charts
 - **Architecture**: MVVM with Unidirectional Data Flow (UDF)
 - **Database**: Room DB (SQLite) with DAO projections
 - **Reactive Streams**: Kotlin Coroutines, StateFlow, Flow operators (`combine`, `flatMapLatest`, `stateIn`)
