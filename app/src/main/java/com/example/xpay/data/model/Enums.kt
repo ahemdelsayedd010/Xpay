@@ -19,6 +19,12 @@ enum class TransactionsFilter {
     EXPENSE
 }
 
+enum class NotificationsFilter {
+    ALL,
+    TRANSACTION,
+    SYSTEM
+}
+
 enum class TransactionStatus {
     PENDING,
     COMPLETED,
