@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -133,24 +134,11 @@ fun AllTransactionTopBar(
             color = Color.Black
         )
     }
-    Spacer(modifier = Modifier.height(8.dp))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .clip(CircleShape)
-                .background(Color.White),
-            contentAlignment = Alignment.Center
-        ) {
-            FilterTransactionsSegmentedToggle(
-                selectedFilter = selectedFilter,
-                onFilterSelected = onFilterSelected
-            )
-        }
-    }
+    FilterTransactionsSegmentedToggle(
+        selectedFilter = selectedFilter,
+        onFilterSelected = onFilterSelected
+    )
+
 }
 
 @Composable
@@ -166,36 +154,29 @@ fun FilterTransactionsSegmentedToggle(
 
     Row(
         modifier = Modifier
-            .clip(CircleShape)
-            .background(Color.White)
-            .padding(horizontal = 3.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         filters.forEach { (filter, label) ->
             val isSelected = (filter == selectedFilter)
+
             Box(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (isSelected) Color.Black else Color.Transparent)
-                    .clickable { onFilterSelected(filter) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) Color.Black else Color.White)
+                    .clickable {
+                        onFilterSelected(filter)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = label,
                     fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) Color.White else Color(0xFF8E8E93)
                 )
             }
         }
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun AllTransactionsScreenPreview() {
-    XpayTheme {
-        AllTransactionsScreen()
     }
 }

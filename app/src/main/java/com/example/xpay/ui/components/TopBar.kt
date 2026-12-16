@@ -31,9 +31,10 @@ import com.example.xpay.R
 
 @Composable
 fun TopBar(
-    name: String = "Kelly Victor",
+    name: String = "",
     image: Painter = painterResource(R.drawable.ic_launcher_foreground),
-    onNotificationClick: () -> Unit = {}
+    onNotificationClick: () -> Unit = {},
+    newInfo: Boolean = true
 ) {
     Row(
         modifier = Modifier
@@ -55,7 +56,7 @@ fun TopBar(
 
             Column {
                 Text(
-                    text = "Good Morning,",
+                    text = "Welcome Back,",
                     color = Color.Gray,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Normal
@@ -86,15 +87,17 @@ fun TopBar(
                 )
             }
 
-            // Small Orange Dot Badge on top-right of outer Box
-            Box(
-                modifier = Modifier
-                    .padding(top = 9.dp, end = 9.dp)
-                    .size(7.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFFF5722))
-                    .align(Alignment.TopEnd)
-            )
+            // Dot Badge on top-right of outer Box
+            if (newInfo){
+                Box(
+                    modifier = Modifier
+                        .padding(top = 9.dp, end = 9.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFF5722))
+                        .align(Alignment.TopEnd)
+                )
+            }
         }
     }
 }

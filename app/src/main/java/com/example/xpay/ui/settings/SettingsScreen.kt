@@ -1,5 +1,6 @@
 package com.example.xpay.ui.settings
 
+import android.Manifest
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,24 +23,34 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.xpay.R
 import com.example.xpay.ui.theme.CardSurfaceLight
 import com.example.xpay.ui.theme.DebitRed
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 
-private val accountFeatures = listOf(
+private fun buildAccountFeatures(smsStatus: String) = listOf(
     Feature("Account Profile", R.drawable.ic_account_profile, "Ahmed Elsayed"),
-    Feature("SMS", R.drawable.ic_sms,""),
+    Feature("SMS", R.drawable.ic_sms, smsStatus),
     Feature("Notifications", R.drawable.ic_bell_simple, "Enabled"),
     Feature("Security & PIN", R.drawable.ic_lock, "Protected")
 )
@@ -57,8 +68,42 @@ private val supportFeatures = listOf(
 
 @Composable
 fun SettingsScreen(
-    onBackClick: () -> Unit = {}
+    onBackClick: () -> Unit = {},
+    onSmsClick: () -> Unit = {}
 ) {
+    val context = LocalContext.current
+    val isPreview = LocalInspectionMode.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    fun currentSmsStatus(): String {
+        if (isPreview) return "Not Connected"
+        val hasReceive = context.hasPermission(Manifest.permission.RECEIVE_SMS)
+        val hasRead = context.hasPermission(Manifest.permission.READ_SMS)
+        return when {
+            hasReceive && hasRead -> "Connected"
+            hasReceive || hasRead -> "Partial"
+            else -> "Not Connected"
+        }
+    }
+
+    var smsStatus by remember { mutableStateOf(currentSmsStatus()) }
+
+    if (!isPreview) {
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    smsStatus = currentSmsStatus()
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose {
+                lifecycleOwner.lifecycle.removeObserver(observer)
+            }
+        }
+    }
+
+    val accountFeatures = remember(smsStatus) { buildAccountFeatures(smsStatus) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -88,7 +133,12 @@ fun SettingsScreen(
                 // Account Section
                 SettingsSectionGroup(
                     sectionTitle = "Account & Security",
-                    features = accountFeatures
+                    features = accountFeatures,
+                    onFeatureClick = { feature ->
+                        if (feature.title == "SMS") {
+                            onSmsClick()
+                        }
+                    }
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))

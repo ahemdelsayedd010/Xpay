@@ -23,6 +23,7 @@ import com.example.xpay.ui.components.NotificationScreen
 import com.example.xpay.ui.transactions.AllTransactionsScreen
 import com.example.xpay.ui.home.HomeScreen
 import com.example.xpay.ui.settings.SettingsScreen
+import com.example.xpay.ui.settings.SmsConnection
 
 @Composable
 fun Navigation(navController: NavHostController) {
@@ -62,7 +63,13 @@ fun Navigation(navController: NavHostController) {
                 AnalyticsScreen()
             }
             composable("Settings") {
-                SettingsScreen()
+                SettingsScreen(
+                    onBackClick = { navController.popBackStack() },
+                    onSmsClick = { navController.navigate("SmsPermission") }
+                )
+            }
+            composable("SmsPermission") {
+                SmsConnection(onBackClick = { navController.popBackStack() })
             }
             composable("AllTransactions") {
                 AllTransactionsScreen(onBackClick = { navController.popBackStack() })

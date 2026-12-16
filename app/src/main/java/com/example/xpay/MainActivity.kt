@@ -24,24 +24,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             XpayTheme {
-                // Request SMS permissions on launch
-                val permissionLauncher = rememberLauncherForActivityResult(
-                    contract = ActivityResultContracts.RequestMultiplePermissions()
-                ) { permissions ->
-                    val isGranted = permissions[Manifest.permission.RECEIVE_SMS] == true
-                    if (isGranted) {
-                        // Permissions granted! SmsReceiver will now automatically import incoming SMS.
-                    }
-                }
-
-                LaunchedEffect(Unit) {
-                    permissionLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.RECEIVE_SMS,
-                            Manifest.permission.READ_SMS
-                        )
-                    )
-                }
 
                 val navController = rememberNavController()
                 Navigation(navController = navController)
