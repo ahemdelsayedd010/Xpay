@@ -42,6 +42,7 @@ import com.example.xpay.R
 import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
+import com.example.xpay.ui.components.BlurredLoadingOverlay
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
@@ -86,108 +87,112 @@ fun CardsScreen(
             .take(5)
             .toList()
     }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(LightBg)
+    BlurredLoadingOverlay(
+        isLoading = uiState.isLoading
     ) {
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding()
+                .background(LightBg)
         ) {
-            CardTopSection(onAddCardClick = { showAddCardSheet = true })
-            Spacer(modifier = Modifier.height(4.dp))
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 12.dp)
-                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
             ) {
-                var activeCard by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
+                CardTopSection(onAddCardClick = { showAddCardSheet = true })
+                Spacer(modifier = Modifier.height(4.dp))
 
-                // Stacked Cards Deck
-                StackCards(
-                    cards = displayCards,
-                    onCardSelected = { card -> activeCard = card }
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    var activeCard by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
 
-                Spacer(modifier = Modifier.height(18.dp))
+                    // Stacked Cards Deck
+                    StackCards(
+                        cards = displayCards,
+                        onCardSelected = { card -> activeCard = card }
+                    )
 
-                val updatedActions = remember(activeCard?.isFrozen) {
-                    sampleCardActions.map { action ->
-                        if (action.title == "Freeze" || action.title == "Unfreeze") {
-                            action.copy(title = if (activeCard?.isFrozen == true) "Unfreeze" else "Freeze")
-                        } else action
-                    }
-                }
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                // Quick Action Row
-                QuickActionSection(
-                    actions = updatedActions,
-                    onActionClick = { action ->
-                        when (action.title) {
-                            "Freeze", "Unfreeze" -> {
-                                activeCard?.let { card ->
-                                    viewModel.toggleFreezeCard(
-                                        cardId = card.id,
-                                        currentFreezeStatus = card.isFrozen
-                                    )
-                                }
-                            }
-                            "Limits" -> {
-                                showMonthlyLimitSheet = true
-                            }
+                    val updatedActions = remember(activeCard?.isFrozen) {
+                        sampleCardActions.map { action ->
+                            if (action.title == "Freeze" || action.title == "Unfreeze") {
+                                action.copy(title = if (activeCard?.isFrozen == true) "Unfreeze" else "Freeze")
+                            } else action
                         }
                     }
+
+                    // Quick Action Row
+                    QuickActionSection(
+                        actions = updatedActions,
+                        onActionClick = { action ->
+                            when (action.title) {
+                                "Freeze", "Unfreeze" -> {
+                                    activeCard?.let { card ->
+                                        viewModel.toggleFreezeCard(
+                                            cardId = card.id,
+                                            currentFreezeStatus = card.isFrozen
+                                        )
+                                    }
+                                }
+                                "Limits" -> {
+                                    showMonthlyLimitSheet = true
+                                }
+                            }
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.height(24.dp))
+                    MonthlyLimitCard(
+                        modifier = Modifier.clickable { showMonthlyLimitSheet = true },
+                        totalSpent = 8450L,
+                        monthlyLimit = (activeCard?.availableBalance ?: 1545000L) / 100
+                    )
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Expenditure History List
+                    TransationItemTile(
+                        transactions = expenditures,
+                        title = "Expenditures",
+                        onSeeAllClick = onSeeAllClick
+                    )
+
+                    Spacer(modifier = Modifier.height(100.dp))
+                }
+            }
+
+            if (showAddCardSheet) {
+                AddCardSheet(
+                    onDismiss = { showAddCardSheet = false },
+                    onAddNewCard = { newCard ->
+                        viewModel.addCard(newCard)
+                        showAddCardSheet = false
+                    }
                 )
+            }
 
-                Spacer(modifier = Modifier.height(24.dp))
-                MonthlyLimitCard(
-                    modifier = Modifier.clickable { showMonthlyLimitSheet = true },
-                    totalSpent = 8450L,
-                    monthlyLimit = (activeCard?.availableBalance ?: 1545000L) / 100
+            var activeCardForSheet by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
+            if (showMonthlyLimitSheet && activeCardForSheet != null) {
+                MonthlyLimitSheet(
+                    currentLimitCents = activeCardForSheet!!.availableBalance,
+                    onDismiss = { showMonthlyLimitSheet = false },
+                    onSetLimit = { newLimitCents ->
+                        viewModel.updateMonthlyLimit(
+                            cardId = activeCardForSheet!!.id,
+                            limitCents = newLimitCents
+                        )
+                        showMonthlyLimitSheet = false
+                    }
                 )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Expenditure History List
-                TransationItemTile(
-                    transactions = expenditures,
-                    title = "Expenditures",
-                    onSeeAllClick = onSeeAllClick
-                )
-
-                Spacer(modifier = Modifier.height(100.dp))
             }
         }
 
-        if (showAddCardSheet) {
-            AddCardSheet(
-                onDismiss = { showAddCardSheet = false },
-                onAddNewCard = { newCard ->
-                    viewModel.addCard(newCard)
-                    showAddCardSheet = false
-                }
-            )
-        }
-
-        var activeCardForSheet by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
-        if (showMonthlyLimitSheet && activeCardForSheet != null) {
-            MonthlyLimitSheet(
-                currentLimitCents = activeCardForSheet!!.availableBalance,
-                onDismiss = { showMonthlyLimitSheet = false },
-                onSetLimit = { newLimitCents ->
-                    viewModel.updateMonthlyLimit(
-                        cardId = activeCardForSheet!!.id,
-                        limitCents = newLimitCents
-                    )
-                    showMonthlyLimitSheet = false
-                }
-            )
-        }
     }
 }
 
