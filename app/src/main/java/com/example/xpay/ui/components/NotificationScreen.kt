@@ -32,7 +32,9 @@ import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 
 @Composable
-fun NotificationScreen() {
+fun NotificationScreen(
+    onBackClick: () -> Unit
+) {
     Box(modifier = Modifier
         .fillMaxSize()
         .background(LightBg)
@@ -41,7 +43,9 @@ fun NotificationScreen() {
             .fillMaxSize()
             .statusBarsPadding()
         ) {
-            TopSection()
+            TopSection(
+                onBackClick = onBackClick
+            )
             NotificationsFilter()
 
             LazyColumn(
@@ -55,7 +59,8 @@ fun NotificationScreen() {
 
 @Composable
 fun TopSection(
-    onReadClick: () -> Unit = {}
+    onReadClick: () -> Unit = {},
+    onBackClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -69,7 +74,7 @@ fun TopSection(
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(Color.White)
-                .clickable { /* back action */ },
+                .clickable { onBackClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -141,13 +146,5 @@ fun NotificationsFilter(
             }
         }
 
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun NotificationScreenPreview() {
-    XpayTheme {
-        NotificationScreen()
     }
 }

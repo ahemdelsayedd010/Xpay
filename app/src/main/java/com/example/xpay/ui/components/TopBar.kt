@@ -32,7 +32,8 @@ import com.example.xpay.R
 @Composable
 fun TopBar(
     name: String = "Kelly Victor",
-    image: Painter = painterResource(R.drawable.ic_launcher_foreground)
+    image: Painter = painterResource(R.drawable.ic_launcher_foreground),
+    onNotificationClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
@@ -71,7 +72,7 @@ fun TopBar(
         // Right Side: Bell Notification Icon with Orange Badge Dot
         Box {
             IconButton(
-                onClick = { /* handle notifications */ },
+                onClick = { onNotificationClick() },
                 modifier = Modifier
                     .size(35.dp)
                     .clip(CircleShape)

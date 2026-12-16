@@ -70,6 +70,7 @@ private val sampleHomeTransactions = listOf(
 @Composable
 fun HomeScreen(
     onSeeAllClick: () -> Unit = {},
+    onNotificationClick: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
     transactionViewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
     ) {
@@ -88,8 +89,8 @@ fun HomeScreen(
             // Top Header Bar (Fixed)
             TopBar(
                 name = uiState.name,
-                image = painterResource(R.drawable.ic_launcher_foreground)
-                // change by specific page
+                image = painterResource(R.drawable.ic_launcher_foreground),
+                onNotificationClick = onNotificationClick
             )
 
             Spacer(modifier = Modifier.height(4.dp))
