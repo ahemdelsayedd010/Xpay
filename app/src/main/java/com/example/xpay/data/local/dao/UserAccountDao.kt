@@ -12,6 +12,9 @@ interface UserAccountDao {
     @Query("SELECT * FROM user_accounts LIMIT 1")
     fun getUserAccountFlow(): Flow<UserAccountEntity?>
 
+    @Query("SELECT * FROM user_accounts LIMIT 1")
+    suspend fun getFirstAccount(): UserAccountEntity?
+
     @Query("SELECT * FROM user_accounts WHERE id = :id")
     suspend fun getUserAccountById(id: String): UserAccountEntity?
 

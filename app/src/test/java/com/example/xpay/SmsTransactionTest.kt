@@ -15,6 +15,9 @@ class SmsTransactionTest {
     val sms2 = "عميلنا العزيز، برجاء عدم الافصاح عن الكود OTP: 32642 الصالح لمره واحدة لإتمام معاملة الدفع بمبلغ EGP 14.29 من TOP UP ETISALAT EGYPT بطاقة رقم xxxx-xxxx-xxxx-1713 و عدم مشاركته مع أي طرف بأي وسيلة كانت."
     val sms3 = "عميلنا العزيز، تم إضافة الراتب لبطاقتكم اليوم. الان يمكنك الحصول على قرض شخصي خلال ساعة بدون مستندات أو مصاريف، للتقديم اضغط https://bnkmsr.com/41wzUrm"
     val sms4 = "Thank you for using BM card ****1713 now Debited by EGP 55.00 at Vodafone T on 02/12 ,available now EGP 20.60  for more info call 19888."
+    val sms5 = "تم إضافة تحويل لحظي لبطاقتكم مسبقة الدفع بمبلغ 48.50 جم من ADAM MOHAMED SHAKER رقم مرجعي 413543692993 يوم 12-17 الساعة 11:21 للمزيد اتصل بـ 19623"
+    val sms6 = "هذا الكود سرى 725294. يرجى عدم مشاركته مع أي شخص آخر، وهو مخصص لعملية الشراء التي تقوم بها الآن بمبلغ EGP 4,588.30 عند التاجر SuperApp في 17.12.2026 11:24 بالبطاقة رقم 0987."
+    val sms7 = "تم خصم 4588.3 جم من بطاقة المرتبات رقم 0987  عند AMAN ELECTRONIC يوم 12-17 الساعة 15:51 المتاح 4.25 جم للمزيد اتصل ب 19623."
 
     @Test
     fun testSms1_DebitTransaction_ParsedSuccessfully() {
@@ -46,5 +49,46 @@ class SmsTransactionTest {
         assertEquals("1713", result?.last4)
         assertEquals(5500L, result?.amountCents)
         assertEquals(2060L, result?.balanceCents)
+    }
+
+    @Test
+    fun testSms5_IncomeTransferWithoutLast4_ParsedAsIncome() {
+        val result = parser.parse(sms5)
+        assertNotNull("SMS 5 is a real instant income transfer and should be parsed", result)
+        assertNull("SMS 5 does not include card last4 digits", result?.last4)
+        assertEquals(TransactionType.INCOME, result?.type)
+        assertEquals(4850L, result?.amountCents)
+        assertEquals("EGP", result?.currency)
+        assertEquals("ADAM MOHAMED SHAKER", result?.merchant)
+    }
+
+    @Test
+    fun testSms6_ArabicSecretOtpMessage_Ignored() {
+        val result = parser.parse(sms6)
+        assertNull("SMS 6 is a secret OTP verification code and MUST be ignored (return null)", result)
+    }
+
+    @Test
+    fun testSms7_ArabicDebitTransaction_ParsedSuccessfully() {
+        val result = parser.parse(sms7)
+        assertNotNull("SMS 7 should be parsed as a valid Arabic debit transaction", result)
+        assertEquals("0987", result?.last4)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(458830L, result?.amountCents)
+        assertEquals("EGP", result?.currency)
+        assertEquals(425L, result?.balanceCents)
+        assertEquals("AMAN ELECTRONIC", result?.merchant)
+    }
+
+    @Test
+    fun testSms5_WithCardNumber_ParsedAsIncome() {
+        val sms5WithCard = "تم إضافة تحويل لحظي لبطاقتكم مسبقة الدفع رقم 1713 بمبلغ 48.50 جم من ADAM MOHAMED SHAKER رقم مرجعي 413543692993 يوم 12-17 الساعة 11:21 للمزيد اتصل بـ 19623"
+        val result = parser.parse(sms5WithCard)
+        assertNotNull("SMS 5 with card number should parse as income transaction", result)
+        assertEquals("1713", result?.last4)
+        assertEquals(TransactionType.INCOME, result?.type)
+        assertEquals(4850L, result?.amountCents)
+        assertEquals("EGP", result?.currency)
+        assertEquals("ADAM MOHAMED SHAKER", result?.merchant)
     }
 }

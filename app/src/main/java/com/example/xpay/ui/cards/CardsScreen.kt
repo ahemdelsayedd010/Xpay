@@ -150,7 +150,7 @@ fun CardsScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     MonthlyLimitCard(
                         modifier = Modifier.clickable { showMonthlyLimitSheet = true },
-                        totalSpent = 8450L,
+                        totalSpent = 0L,
                         monthlyLimit = (activeCard?.availableBalance ?: 1545000L) / 100
                     )
 
