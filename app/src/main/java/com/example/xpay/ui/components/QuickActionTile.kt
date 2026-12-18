@@ -121,22 +121,20 @@ fun ActionItems(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(14.dp)
         ) {
-            // Icon at Top-Left
-            Icon(
-                painter = painterResource(action.iconId),
-                contentDescription = action.title,
-                tint = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
-                    .size(26.dp)
-                    .align(Alignment.TopStart)
-            )
-
-            // Title & Subtitle grouped at Bottom-Left
             Column(
-                modifier = Modifier.align(Alignment.BottomStart)
+                modifier = Modifier,
+                verticalArrangement = Arrangement.SpaceAround
             ) {
+                Icon(
+                    painter = painterResource(action.iconId),
+                    contentDescription = action.title,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier
+                        .size(26.dp)
+                )
+                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = action.title,
                     fontSize = 18.sp,

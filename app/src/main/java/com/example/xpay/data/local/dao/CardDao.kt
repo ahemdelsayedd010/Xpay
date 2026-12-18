@@ -21,6 +21,9 @@ interface CardDao {
     @Query("UPDATE cards SET monthlyLimitCents = :limitCents WHERE id = :cardId")
     suspend fun updateMonthlyLimit(cardId: String, limitCents: Long)
 
+    @Query("UPDATE cards SET holderName = :holderName WHERE accountId = :accountId")
+    suspend fun updateHolderName(accountId: String, holderName: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCard(card: CardEntity)
 }

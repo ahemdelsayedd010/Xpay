@@ -1,5 +1,6 @@
 package com.example.xpay.navigation
 
+import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
@@ -9,24 +10,37 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.xpay.R
+import com.example.xpay.XpayApp
+import com.example.xpay.data.local.DatabaseSeeder
 import com.example.xpay.ui.analytics.AnalyticsScreen
 import com.example.xpay.ui.cards.CardsScreen
 import com.example.xpay.ui.components.NotificationScreen
-import com.example.xpay.ui.transactions.AllTransactionsScreen
 import com.example.xpay.ui.home.HomeScreen
+import com.example.xpay.ui.registration.Login
 import com.example.xpay.ui.settings.SettingsScreen
 import com.example.xpay.ui.settings.SmsConnection
+import com.example.xpay.ui.transactions.AllTransactionsScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun Navigation(navController: NavHostController) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("xpay_prefs", Context.MODE_PRIVATE) }
+    val isOnboarded = remember { prefs.getBoolean("is_onboarded", false) }
+    val startDestination = remember { if (isOnboarded) "Home" else "Login" }
+
     val items = remember {
         listOf(
             BottomMenuContent("Home", R.drawable.ic_house_simple, R.drawable.ic_house_simple_fill),
@@ -44,20 +58,46 @@ fun Navigation(navController: NavHostController) {
     Box(modifier = Modifier.fillMaxSize()) {
         NavHost(
             navController = navController,
-            startDestination = "Home",
+            startDestination = startDestination,
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None },
             popEnterTransition = { EnterTransition.None },
             popExitTransition = { ExitTransition.None }
         ) {
+            composable("Login") {
+                val scope = rememberCoroutineScope()
+                Login(
+                    onGetStartedClick = { userName ->
+                        prefs.edit { putBoolean("is_onboarded", true) }
+                        if (userName.isNotBlank()) {
+                            scope.launch(Dispatchers.IO) {
+                                val app = context.applicationContext as? XpayApp
+                                if (app != null) {
+                                    val existingAccount = app.accountRepository.getAccountById(DatabaseSeeder.ACCOUNT_ID)
+                                    if (existingAccount != null) {
+                                        app.accountRepository.insertAccount(existingAccount.copy(name = userName))
+                                    }
+                                    app.cardRepository.updateHolderName(DatabaseSeeder.ACCOUNT_ID, userName)
+                                }
+                            }
+                        }
+                        navController.navigate("Home") {
+                            popUpTo("Login") { inclusive = true }
+                        }
+                    }
+                )
+            }
             composable("Home") {
                 HomeScreen(
                     onSeeAllClick = { navController.navigate("AllTransactions") },
-                    onNotificationClick = { navController.navigate("Notifications")}
+                    onNotificationClick = { navController.navigate("Notifications") }
                 )
             }
             composable("Cards") {
-                CardsScreen(onSeeAllClick = { navController.navigate("AllTransactions") })
+                CardsScreen(
+                    onSeeAllClick = { navController.navigate("AllTransactions") },
+                    onBackClick = { navController.popBackStack() }
+                )
             }
             composable("Analytics") {
                 AnalyticsScreen()
@@ -75,11 +115,11 @@ fun Navigation(navController: NavHostController) {
                 AllTransactionsScreen(onBackClick = { navController.popBackStack() })
             }
             composable("Notifications") {
-                NotificationScreen(onBackClick = { navController.popBackStack()})
+                NotificationScreen(onBackClick = { navController.popBackStack() })
             }
         }
 
-        // Global Floating Bottom Navigation Bar (Optimized for instant switching)
+        // Global Floating Bottom Navigation Bar
         if (isBottomBarVisible) {
             BottomMenu(
                 items = items,
@@ -91,13 +131,10 @@ fun Navigation(navController: NavHostController) {
                 onItemClick = { item ->
                     if (navController.currentDestination?.route != item.route) {
                         navController.navigate(item.route) {
-                            // Pop up to the start destination to prevent backstack growth
                             popUpTo(navController.graph.startDestinationId) {
                                 saveState = true
                             }
-                            // Prevent duplicate instances when tapping the same tab
                             launchSingleTop = true
-                            // Restore screen state instantly without re-measuring
                             restoreState = true
                         }
                     }

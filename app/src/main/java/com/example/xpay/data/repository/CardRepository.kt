@@ -16,6 +16,9 @@ class CardRepository(
     suspend fun updateMonthlyLimit(cardId: String, limitCents: Long) =
         cardDao.updateMonthlyLimit(cardId = cardId, limitCents = limitCents)
 
+    suspend fun updateHolderName(accountId: String, holderName: String) =
+        cardDao.updateHolderName(accountId = accountId, holderName = holderName)
+
     suspend fun insertCard(card: CardEntity) {
         cardDao.insertCard(card)
         // Auto-link any existing or past unlinked SMS transactions matching card's last4

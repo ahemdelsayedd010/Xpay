@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,13 +44,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.xpay.R
+import com.example.xpay.XpayApp
+import com.example.xpay.data.local.entities.UserAccountEntity
+import com.example.xpay.ui.components.BlurredLoadingOverlay
 import com.example.xpay.ui.theme.CardSurfaceLight
 import com.example.xpay.ui.theme.DebitRed
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 
-private fun buildAccountFeatures(smsStatus: String) = listOf(
-    Feature("Account Profile", R.drawable.ic_account_profile, "Ahmed Elsayed"),
+private fun buildAccountFeatures(userName: String, smsStatus: String) = listOf(
+    Feature("Account Profile", R.drawable.ic_account_profile, userName),
     Feature("SMS", R.drawable.ic_sms, smsStatus),
     Feature("Notifications", R.drawable.ic_bell_simple, "Enabled"),
     Feature("Security & PIN", R.drawable.ic_lock, "Protected")
@@ -58,7 +62,7 @@ private fun buildAccountFeatures(smsStatus: String) = listOf(
 private val preferenceFeatures = listOf(
     Feature("Currency", R.drawable.ic_currency_circle_dollar, "USD ($)"),
     Feature("Language", R.drawable.ic_language, "English"),
-    Feature("Payment Methods", R.drawable.ic_cards, "3 Linked Cards")
+    Feature("Payment Methods", R.drawable.ic_cards, "2 Active Cards")
 )
 
 private val supportFeatures = listOf(
@@ -74,6 +78,27 @@ fun SettingsScreen(
     val context = LocalContext.current
     val isPreview = LocalInspectionMode.current
     val lifecycleOwner = LocalLifecycleOwner.current
+
+    val app = remember(context) { context.applicationContext as? XpayApp }
+    val userAccount by produceState<UserAccountEntity?>(initialValue = null, app) {
+        app?.accountRepository?.account?.collect { value = it }
+    }
+
+    val userName = userAccount?.name?.ifBlank { "New User" } ?: "New User"
+    val userEmail = remember(userName) {
+        val handle = userName.lowercase().trim().replace("\\s+".toRegex(), ".")
+        "$handle@xpay.com"
+    }
+    val initials = remember(userName) {
+        val parts = userName.split(" ").filter { it.isNotBlank() }
+        if (parts.size >= 2) {
+            "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+        } else if (parts.isNotEmpty() && parts[0].length >= 2) {
+            parts[0].take(2).uppercase()
+        } else {
+            "XP"
+        }
+    }
 
     fun currentSmsStatus(): String {
         if (isPreview) return "Not Connected"
@@ -102,7 +127,7 @@ fun SettingsScreen(
         }
     }
 
-    val accountFeatures = remember(smsStatus) { buildAccountFeatures(smsStatus) }
+    val accountFeatures = remember(userName, smsStatus) { buildAccountFeatures(userName, smsStatus) }
 
     Box(
         modifier = Modifier
@@ -126,7 +151,11 @@ fun SettingsScreen(
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Profile Header Card
-                UserProfileSection()
+                UserProfileSection(
+                    userName = userName,
+                    userEmail = userEmail,
+                    initials = initials
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -205,7 +234,8 @@ fun SettingsTopBar(onBackClick: () -> Unit) {
 @Composable
 fun UserProfileSection(
     userName: String = "Ahmed Elsayed",
-    userEmail: String = "ahmed.elsayed@xpay.com"
+    userEmail: String = "ahmed.elsayed@xpay.com",
+    initials: String = "AE"
 ) {
     Box(
         modifier = Modifier
@@ -226,7 +256,7 @@ fun UserProfileSection(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "AE",
+                    text = initials,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
@@ -249,20 +279,6 @@ fun UserProfileSection(
                     color = Color.Gray
                 )
             }
-
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFECFDF5))
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "Verified", // relate to user card
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color(0xFF10B981)
-                )
-            }
         }
     }
 }
@@ -277,27 +293,27 @@ fun SettingsSectionGroup(
         Text(
             text = sectionTitle,
             fontSize = 13.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.Gray,
+            fontWeight = FontWeight.SemiBold,
+            color = Color(0xFF6B7280),
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
         )
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(20.dp))
-                .background(CardSurfaceLight)
+                .background(Color.White)
         ) {
             Column {
                 features.forEachIndexed { index, feature ->
-                    FeatureItems(
+                    FeatureRow(
                         feature = feature,
-                        onClickFeature = { onFeatureClick(feature) }
+                        onClick = { onFeatureClick(feature) }
                     )
-                    if (index < features.size - 1) {
+                    if (index < features.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(horizontal = 16.dp),
-                            color = Color(0xFFF3F4F6)
+                            thickness = 0.5.dp,
+                            color = Color(0xFFE5E7EB)
                         )
                     }
                 }
@@ -307,35 +323,33 @@ fun SettingsSectionGroup(
 }
 
 @Composable
-fun FeatureItems(
+fun FeatureRow(
     feature: Feature,
-    modifier: Modifier = Modifier,
-    onClickFeature: () -> Unit = {}
+    onClick: () -> Unit = {}
 ) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClickFeature() }
+            .clickable { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.weight(1f)
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(CircleShape)
                     .background(Color(0xFFF3F4F6)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(feature.iconId),
                     contentDescription = feature.title,
-                    modifier = Modifier.size(18.dp),
-                    tint = Color.Black
+                    tint = Color.Black,
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
@@ -343,51 +357,37 @@ fun FeatureItems(
 
             Text(
                 text = feature.title,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
                 color = Color.Black
             )
         }
 
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            feature.featureDetails?.let { details ->
-                Text(
-                    text = details,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 12.sp,
-                    color = Color.Gray
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-            }
-            Icon(
-                painter = painterResource(R.drawable.caret_right),
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = Color(0xFF9CA3AF)
+        feature.featureDetails?.let { statusText ->
+            Text(
+                text = statusText,
+                fontSize = 13.sp,
+                color = if (statusText == "Connected") Color(0xFF2ECC71) else Color(0xFF9CA3AF)
             )
         }
     }
 }
 
 @Composable
-fun LogoutButton(
-    onLogoutClick: () -> Unit = {}
-) {
+fun LogoutButton() {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(Color.White)
-            .clickable { onLogoutClick() }
+            .clip(RoundedCornerShape(16.dp))
+            .background(CardSurfaceLight)
+            .clickable { /* Action */ }
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = "Log Out",
             fontSize = 15.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.SemiBold,
             color = DebitRed
         )
     }

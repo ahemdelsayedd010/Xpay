@@ -164,7 +164,7 @@ fun AddCardSheet(
                         .filter { it.isLetter() || it == ' ' }
                         .take(CardValidator.HOLDER_MAX_LENGTH)
                 },
-                placeholder = "Kelly Victor",
+                placeholder = "Ahmed ElSayed",
                 error = holderError,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
@@ -179,7 +179,7 @@ fun AddCardSheet(
                 label = "Card Number",
                 value = number,
                 onValueChange = { number = it.digitsOnly(CardValidator.CARD_NUMBER_LENGTH) },
-                placeholder = "4532 8910 3412 2038",
+                placeholder = "0000 0000 0000 0000",
                 error = numberError,
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Number,

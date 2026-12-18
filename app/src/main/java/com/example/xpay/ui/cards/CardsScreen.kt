@@ -59,7 +59,7 @@ private val sampleCards = listOf(
     Card(
         brandId = R.drawable.ic_mastercard3_foreground,
         holderName = "Arthur Taylor",
-        cardNumber = "0000 0000 0000 5897",
+        cardNumber = "0000 0000 0000 0000",
         availableBalance = 1524500L,
         expiryMonth = 5,
         expiryYear = 2029,
@@ -71,6 +71,7 @@ private val sampleCards = listOf(
 @Composable
 fun CardsScreen(
     onSeeAllClick: () -> Unit = {},
+    onBackClick: () -> Unit  = {},
     viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory),
     expenditureViewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
@@ -100,7 +101,9 @@ fun CardsScreen(
                     .fillMaxSize()
                     .statusBarsPadding()
             ) {
-                CardTopSection(onAddCardClick = { showAddCardSheet = true })
+                CardTopSection(
+                    onBackClick = onBackClick,
+                    onAddCardClick = { showAddCardSheet = true })
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Column(
@@ -198,7 +201,8 @@ fun CardsScreen(
 
 @Composable
 fun CardTopSection(
-    onAddCardClick: () -> Unit = {}
+    onAddCardClick: () -> Unit = {},
+    onBackClick: () -> Unit  = {}
 ) {
     Row(
         modifier = Modifier
@@ -212,7 +216,7 @@ fun CardTopSection(
                 .size(36.dp)
                 .clip(CircleShape)
                 .background(Color.White)
-                .clickable { /* back action */ },
+                .clickable { onBackClick() },
             contentAlignment = Alignment.Center
         ) {
             Icon(

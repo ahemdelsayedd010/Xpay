@@ -37,36 +37,6 @@ private val sampleHomeActions = listOf(
     Action("Cards", R.drawable.ph_cards, "You have 3 active cards")
 )
 
-private val sampleHomeTransactions = listOf(
-    Transaction(
-        id = "1",
-        iconId = R.drawable.ph_send_money,
-        category = "Received",
-        title = "From Luke Kamaru",
-        amountCents = 50000L,
-        date = "Today, 1:00 PM",
-        isIncoming = true
-    ),
-    Transaction(
-        id = "2",
-        iconId = R.drawable.ph_pay_bills,
-        category = "Debit",
-        title = "To John Chris",
-        amountCents = 5000L,
-        date = "Today, 1:00 PM",
-        isIncoming = false
-    ),
-    Transaction(
-        id = "3",
-        iconId = R.drawable.ph_cards,
-        category = "Income",
-        title = "X Payout",
-        amountCents = 147500L,
-        date = "Today, 1:00 PM",
-        isIncoming = true
-    )
-)
-
 @Composable
 fun HomeScreen(
     onSeeAllClick: () -> Unit = {},
