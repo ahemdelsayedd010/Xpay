@@ -131,11 +131,11 @@ class SmsTransactionParser {
         maskedRegex.find(text)?.groupValues?.get(1)?.let { return it }
 
         // 2. Card/Account keyword pattern: card 1713, بطاقة رقم 0987, account ending in 1713
-        val keywordRegex = Regex("""(?i)(?:card|account|acct|ending|بطاقة|بطاقتكم|حساب|حسابكم)\b\D{0,30}?(?:رقم|no\.?|#|\*|x|-)*\s*(\d{4})\b""")
+        val keywordRegex = Regex("""(?iU)(?:card|account|acct|ending|بطاقة|بطاقتكم|حساب|حسابكم)\b\D{0,30}?(?:رقم|no\.?|#|\*|x|-)*\s*(\d{4})\b""")
         keywordRegex.find(text)?.groupValues?.get(1)?.let { return it }
 
         // 3. Fallback for "رقم 1713" when not "رقم مرجعي"
-        val refExclusionRegex = Regex("""(?i)(?<!مرجعي\s)رقم\s*(\d{4})\b""")
+        val refExclusionRegex = Regex("""(?iU)(?<!مرجعي\s)رقم\s*(\d{4})\b""")
         refExclusionRegex.find(text)?.groupValues?.get(1)?.let { return it }
 
         return null
@@ -182,7 +182,7 @@ class SmsTransactionParser {
     }
 
     private fun extractMerchant(text: String, isOutgoingTransfer: Boolean = false): String? {
-        val stopWords = """on|date|card|bal|available|EGP|USD|EUR|ج\.م|جم|يوم|في|بتاريخ|الساعة|رقم|بطاقة|بطاقتكم|لعدم|للمزيد|المتاح"""
+        val stopWords = """on|date|card|bal|available|EGP|USD|EUR|ج\.م|جم|يوم|في|بتاريخ|الساعة|رقم|بطاقة|بطاقتكم|لعدم|للمزيد|المتاح|من|من خلال"""
         val allowedChars = """[A-Za-z0-9\u0600-\u06FF\s._*-]+?"""
 
         if (isOutgoingTransfer) {
@@ -198,6 +198,9 @@ class SmsTransactionParser {
             val candidate = match.groupValues[1].trim()
             val firstWord = candidate.substringBefore(" ")
             if (candidate.isNotEmpty() && ignoredCandidates.none { candidate.equals(it, ignoreCase = true) || firstWord.equals(it, ignoreCase = true) }) {
+                if (candidate.startsWith("PACU", ignoreCase = true)) {
+                    return "ATM"
+                }
                 return candidate
             }
         }

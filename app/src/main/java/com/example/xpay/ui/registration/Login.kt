@@ -11,11 +11,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -29,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -56,74 +61,112 @@ fun Login(
     onGetStartedClick: (String) -> Unit = {}
 ) {
     var userName by rememberSaveable { mutableStateOf("") }
+    var isError by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(LightBg)
     ) {
+        // Logo Section with smooth white gradient blend layer
         Box(
             modifier = Modifier
-                .shadow(
-                    elevation = 15.dp,
-                    spotColor = Color.Black,
-                    ambientColor = Color.White
-                )
+                .fillMaxWidth()
+                .fillMaxHeight(0.50f)
+                .background(LightBg)
         ) {
             Image(
                 painter = painterResource(R.drawable.login_logo),
-                contentDescription = "login logo",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight(0.55f),
+                contentDescription = "Xpay logo",
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.FillBounds
             )
+            // Soft white layer blend mask at bottom
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                LightBg.copy(alpha = 0.4f),
+                                LightBg.copy(alpha = 0.85f),
+                                LightBg
+                            )
+                        )
+                    )
+            )
         }
-        Spacer(modifier = Modifier.height(12.dp))
+
+        Spacer(modifier = Modifier.height(8.dp))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = "Welcome to Xpay.",
-                fontSize = 35.sp,
+                fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.Black
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "Track your financial activities easily, in a way that fits your pocket.",
                 fontSize = 14.sp,
                 color = Color.Gray,
-                modifier = Modifier,
-                textAlign = TextAlign.Center
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(20.dp))
+
             SetUserName(
                 label = "Enter Your Name",
                 value = userName,
                 onValueChange = { input ->
+                    isError = false
                     userName = input
                         .filter { it.isLetter() || it == ' ' }
                         .take(CardValidator.HOLDER_MAX_LENGTH)
                 },
                 placeholder = "Ahmed ElSayed",
+                error = if (isError) "Please enter your name" else null,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.Words,
                     keyboardType = KeyboardType.Text,
-                    imeAction = ImeAction.Next
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = {
+                        if (userName.isBlank()) {
+                            isError = true
+                        } else {
+                            onGetStartedClick(userName)
+                        }
+                    }
                 )
             )
 
+            Spacer(modifier = Modifier.height(20.dp))
+
             Button(
-                onClick = { onGetStartedClick(userName) },
+                onClick = {
+                    if (userName.isBlank()) {
+                        isError = true
+                    } else {
+                        onGetStartedClick(userName)
+                    }
+                },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(55.dp),
+                    .height(54.dp)
+                    .shadow(elevation = 6.dp, shape = CircleShape),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryButton,
@@ -132,8 +175,8 @@ fun Login(
             ) {
                 Text(
                     text = "Go started",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Normal
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
@@ -149,45 +192,79 @@ fun SetUserName(
     placeholder: String = "",
     error: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None
 ) {
-    var hadFocus by remember { mutableStateOf(false) }
-    var showError by remember { mutableStateOf(false) }
-    val visibleError = if (showError) error else null
+    var isFocused by remember { mutableStateOf(false) }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         FieldLabel(label)
         Spacer(modifier = Modifier.height(6.dp))
-        OutlinedTextField(
-            value = value,
-            onValueChange = onValueChange,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .onFocusChanged { focus ->
-                    if (hadFocus && !focus.isFocused) showError = true
-                    hadFocus = focus.isFocused
+                .shadow(
+                    elevation = if (isFocused) 6.dp else 2.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    spotColor = Color.Black.copy(alpha = 0.12f)
+                )
+        ) {
+            OutlinedTextField(
+                value = value,
+                onValueChange = onValueChange,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focus -> isFocused = focus.isFocused },
+                placeholder = {
+                    Text(text = placeholder, color = PlaceholderColor, fontSize = 14.sp)
                 },
-            placeholder = {
-                Text(text = placeholder, color = PlaceholderColor, fontSize = 14.sp)
-            },
-            supportingText = {
-                Text(text = visibleError.orEmpty(), fontSize = 11.sp)
-            },
-            isError = visibleError != null,
-            singleLine = true,
-            keyboardOptions = keyboardOptions,
-            visualTransformation = visualTransformation,
-            shape = RoundedCornerShape(20.dp),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Color.White,
-                unfocusedContainerColor = Color.White,
-                errorContainerColor = Color.White,
-                focusedBorderColor = FieldBorderFocused,
-                unfocusedBorderColor = FieldBorder,
-                focusedTextColor = Color.Black,
-                unfocusedTextColor = Color.Black
+                leadingIcon = {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_account_profile),
+                        contentDescription = "User Icon",
+                        tint = if (isFocused) FieldBorderFocused else Color.Gray,
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                trailingIcon = {
+                    if (value.isNotEmpty()) {
+                        IconButton(onClick = { onValueChange("") }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = "Clear text",
+                                tint = Color.Gray,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                },
+                isError = error != null,
+                singleLine = true,
+                keyboardOptions = keyboardOptions,
+                keyboardActions = keyboardActions,
+                visualTransformation = visualTransformation,
+                shape = RoundedCornerShape(20.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White,
+                    errorContainerColor = Color(0xFFFFF1F2),
+                    focusedBorderColor = FieldBorderFocused,
+                    unfocusedBorderColor = FieldBorder,
+                    errorBorderColor = Color(0xFFEF4444),
+                    focusedTextColor = Color.Black,
+                    unfocusedTextColor = Color.Black
+                )
             )
-        )
+        }
+
+        if (error != null) {
+            Text(
+                text = error,
+                color = Color(0xFFEF4444),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+            )
+        }
     }
 }
 
@@ -197,7 +274,8 @@ private fun FieldLabel(text: String) {
         text = text,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
-        color = LabelColor
+        color = LabelColor,
+        modifier = Modifier.padding(start = 2.dp)
     )
 }
 

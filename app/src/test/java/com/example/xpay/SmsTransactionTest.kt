@@ -83,6 +83,18 @@ class SmsTransactionTest {
         assertEquals(425L, result?.balanceCents)
         assertEquals("AMAN ELECTRONIC", result?.merchant)
     }
+    @Test
+    fun testSms8_ArabicDebitTransaction_ParsedSuccessfully() {
+        //"تم خصم مبلغ EGP 398.41 بتاريخ 24/10 الساعة 11:29:12 من بطاقة الخصم المباشر 5202 من خلال PACU 11500201"
+        val result = parser.parse(sms8)
+        assertNotNull("SMS 8 should be parsed as a valid Arabic debit transaction", result)
+        assertEquals("5202", result?.last4)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(39841L, result?.amountCents) //EGP 398.41
+        assertEquals("EGP", result?.currency)
+        assertNull(result?.balanceCents)
+        assertEquals("ATM", result?.merchant)
+    }
 
     @Test
     fun testSms5_WithCardNumber_ParsedAsIncome() {
