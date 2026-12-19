@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -112,20 +113,24 @@ fun ActionItems(
 ) {
     Box(
         modifier = modifier
-            .padding(3.dp)
+            .padding(2.dp)
             .aspectRatio(1.5f) // Aspect ratio: slightly wider than 1:1 square
             .clip(RoundedCornerShape(20.dp)) // 20dp soft rounded corners
             .background(Color.White) // Crisp white card background
             .clickable { onClick() }
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp)
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+
         ) {
-            Column(
-                modifier = Modifier,
-                verticalArrangement = Arrangement.SpaceAround
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(LightBg)
+                    .padding(8.dp)
             ) {
                 Icon(
                     painter = painterResource(action.iconId),
@@ -134,22 +139,23 @@ fun ActionItems(
                     modifier = Modifier
                         .size(26.dp)
                 )
-                Spacer(modifier = Modifier.height(16.dp))
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = action.title,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            action.actionDetails?.let {
                 Text(
-                    text = action.title,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = it,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.Gray,
+                    modifier = Modifier,
+                    maxLines = 1
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                action.actionDetails?.let {
-                    Text(
-                        text = it,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = Color.Gray
-                    )
-                }
             }
         }
     }

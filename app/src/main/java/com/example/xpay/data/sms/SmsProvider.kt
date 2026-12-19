@@ -15,7 +15,8 @@ data class ParsedSms(
     val amountCents: Long,
     val currency: String? = null,
     val balanceCents: Long? = null,
-    val merchant: String? = null
+    val merchant: String? = null,
+    val category: Category = if (type == TransactionType.INCOME) Category.INCOME else Category.OTHER
 )
 
 sealed interface ImportResult {
@@ -39,6 +40,20 @@ class SmsTransactionParser {
         "عدم مشاركته", "عدم مشاركة", "لا تشاركه", "الرمز السري", "رمز سرى"
     )
 
+    private val failedTransaction = listOf(
+        "تم رفض", "رفض المعاملة", "معاملة مرفوضة", "عملية مرفوضة",
+        "declined", "rejected", "failed transaction", "unsuccessful"
+    )
+
+    private val outgoingTransferKeywords = listOf(
+        "تم تنفيذ تحويل لحظي", "تحويل لحظي من", "تحويل صادر", "تم تحويل",
+        "sent transfer", "outgoing transfer", "transfer to"
+    )
+
+    private val incomingTransferKeywords = listOf(
+        "تم إضافة تحويل لحظي", "تحويل لحظي لبطاقتكم", "تحويل لحظي لحسابكم", "تحويل وارد"
+    )
+
     private val expenseKeywords = listOf(
         "debit", "debited", "purchase", "spent", "paid", "withdrawn", "payment", "atm",
         "خصم", "تم خصم", "شراء", "دفع", "سحب", "مشتريات"
@@ -46,7 +61,7 @@ class SmsTransactionParser {
 
     private val incomeKeywords = listOf(
         "credit", "credited", "received", "deposited", "refund", "added", "salary",
-        "إيداع", "إضافة", "تم إضافة", "استرداد", "تحويل وارد", "إضافة الراتب", "تحويل لحظي"
+        "إيداع", "إضافة", "تم إضافة", "استرداد", "تحويل وارد", "إضافة الراتب"
     )
 
     fun parse(body: String): ParsedSms? {
@@ -55,8 +70,8 @@ class SmsTransactionParser {
         val normalizedBody = convertArabicDigits(body)
         val lowerBody = normalizedBody.lowercase()
 
-        // 1. Unconditionally ignore OTPs / verification codes
-        if (otpKeywords.any { lowerBody.contains(it) }) {
+        // 1. Unconditionally ignore OTPs / verification codes and declined/failed transactions
+        if (otpKeywords.any { lowerBody.contains(it) } || failedTransaction.any { lowerBody.contains(it) }) {
             return null
         }
 
@@ -66,14 +81,22 @@ class SmsTransactionParser {
             return null
         }
 
-        // 3. Determine transaction type (EXPENSE vs INCOME)
+        // 3. Determine transaction type (EXPENSE vs INCOME) and category
         // Remove card descriptor "مسبقة الدفع" (prepaid) so "دفع" inside it is not mistaken for payment keyword
         val textForTypeAnalysis = lowerBody.replace("مسبقة الدفع", "").replace("مسبوقة الدفع", "")
+        val isOutgoingTransfer = outgoingTransferKeywords.any { textForTypeAnalysis.contains(it) }
+        val isIncomingTransfer = incomingTransferKeywords.any { textForTypeAnalysis.contains(it) }
         val isExpense = expenseKeywords.any { textForTypeAnalysis.contains(it) }
         val isIncome = incomeKeywords.any { textForTypeAnalysis.contains(it) }
 
-        if (!isExpense && !isIncome) return null
-        val type = if (isIncome && !isExpense) TransactionType.INCOME else TransactionType.EXPENSE
+        if (!isOutgoingTransfer && !isIncomingTransfer && !isExpense && !isIncome) return null
+
+        val (type, category) = when {
+            isOutgoingTransfer -> TransactionType.EXPENSE to Category.TRANSFERS
+            isIncomingTransfer -> TransactionType.INCOME to Category.INCOME
+            isIncome && !isExpense -> TransactionType.INCOME to Category.INCOME
+            else -> TransactionType.EXPENSE to Category.OTHER
+        }
 
         // 4. Extract Amount using BigDecimal
         val amountCents = extractAmountCents(normalizedBody) ?: return null
@@ -81,7 +104,7 @@ class SmsTransactionParser {
         // 5. Extract optional Currency, Balance, and Merchant
         val currency = extractCurrency(normalizedBody)
         val balanceCents = extractBalanceCents(normalizedBody)
-        val merchant = extractMerchant(normalizedBody)
+        val merchant = extractMerchant(normalizedBody, isOutgoingTransfer = isOutgoingTransfer)
 
         return ParsedSms(
             last4 = last4,
@@ -89,7 +112,8 @@ class SmsTransactionParser {
             amountCents = amountCents,
             currency = currency,
             balanceCents = balanceCents,
-            merchant = merchant
+            merchant = merchant,
+            category = category
         )
     }
 
@@ -157,11 +181,23 @@ class SmsTransactionParser {
         }
     }
 
-    private fun extractMerchant(text: String): String? {
-        val regex = Regex("""(?i)(?:at|from|لدى|عند|من|التاجر|تاجر)\s+([A-Za-z0-9\s._-]+?)(?=\s+(?:on|date|card|bal|available|EGP|USD|EUR|ج\.م|جم|يوم|في|بتاريخ|الساعة|رقم|بطاقة)|\.|,|$)""")
+    private fun extractMerchant(text: String, isOutgoingTransfer: Boolean = false): String? {
+        val stopWords = """on|date|card|bal|available|EGP|USD|EUR|ج\.م|جم|يوم|في|بتاريخ|الساعة|رقم|بطاقة|بطاقتكم|لعدم|للمزيد|المتاح"""
+        val allowedChars = """[A-Za-z0-9\u0600-\u06FF\s._*-]+?"""
+
+        if (isOutgoingTransfer) {
+            val recipientRegex = Regex("""(?i)(?:إلى|الى|to)\s+($allowedChars)(?=\s+(?:$stopWords)(?=\s|$|\.|,)|\.|,|$)""")
+            recipientRegex.find(text)?.groupValues?.get(1)?.trim()
+                ?.takeIf { it.isNotEmpty() }
+                ?.let { return it }
+        }
+
+        val regex = Regex("""(?i)(?:من\s+خلال|عبر|at|from|لدى|عند|من|التاجر|تاجر)\s+($allowedChars)(?=\s+(?:$stopWords)(?=\s|$|\.|,)|\.|,|$)""")
+        val ignoredCandidates = setOf("بطاقة", "بطاقتكم", "بطاقه", "حساب", "حسابكم")
         for (match in regex.findAll(text)) {
             val candidate = match.groupValues[1].trim()
-            if (candidate.isNotEmpty() && !candidate.equals("بطاقة", ignoreCase = true) && !candidate.equals("حساب", ignoreCase = true)) {
+            val firstWord = candidate.substringBefore(" ")
+            if (candidate.isNotEmpty() && ignoredCandidates.none { candidate.equals(it, ignoreCase = true) || firstWord.equals(it, ignoreCase = true) }) {
                 return candidate
             }
         }
@@ -225,7 +261,7 @@ class SmsImporter(private val db: AppDatabase) {
                 accountId = accountId,
                 cardId = cardId,
                 smsHash = smsHash,
-                category = if (parsed.type == TransactionType.INCOME) Category.INCOME else Category.OTHER,
+                category = parsed.category,
                 type = parsed.type,
                 amountCents = parsed.amountCents,
                 balanceAfterTransaction = parsed.balanceCents,
