@@ -114,7 +114,7 @@ fun ActionItems(
     Box(
         modifier = modifier
             .padding(2.dp)
-            .aspectRatio(1.5f) // Aspect ratio: slightly wider than 1:1 square
+            .aspectRatio(1.3f) // Aspect ratio: slightly wider than 1:1 square
             .clip(RoundedCornerShape(20.dp)) // 20dp soft rounded corners
             .background(Color.White) // Crisp white card background
             .clickable { onClick() }

@@ -52,7 +52,7 @@ class CardViewModel(private val cardRepository: CardRepository): ViewModel() {
                     else -> "mastercard"
                 },
                 type = card.cardType,
-                last4 = card.cardNumber.takeLast(4),
+                last4 = card.cardNumber.filter { it.isDigit() }.takeLast(4),
                 holderName = card.holderName,
                 expireMonth = card.expiryMonth,
                 expireYear = card.expiryYear,

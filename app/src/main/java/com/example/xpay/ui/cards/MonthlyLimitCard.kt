@@ -31,8 +31,8 @@ fun formatDollarAmount(amount: Long): String {
 @Composable
 fun MonthlyLimitCard(
     modifier: Modifier = Modifier,
-    totalSpent: Long = 8545,
-    monthlyLimit: Long = 15245
+    totalSpent: Long = 0,
+    monthlyLimit: Long = 0
 ) {
     val progress = (totalSpent.toFloat() / monthlyLimit.toFloat()).coerceIn(0f, 1f)
     val percentRemaining = (100 - ((totalSpent.toFloat() / monthlyLimit.toFloat()) * 100)).toInt()

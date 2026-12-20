@@ -17,6 +17,21 @@ object DatabaseSeeder {
     const val CARD_ID = "card-main"
     const val VIRTUAL_CARD_ID = "card-virtual-1"
 
+    suspend fun ensureDefaultAccount(db: AppDatabase): UserAccountEntity {
+        val existing = db.userAccountDao().getUserAccountById(ACCOUNT_ID)
+            ?: db.userAccountDao().getFirstAccount()
+        if (existing != null) return existing
+
+        val defaultAccount = UserAccountEntity(
+            id = ACCOUNT_ID,
+            name = "New User",
+            balanceCents = 0L,
+            maskedAccountNumber = "0012482983"
+        )
+        db.userAccountDao().insertUserAccount(defaultAccount)
+        return defaultAccount
+    }
+
     // Runs once: if the account already exists, nothing happens.
     suspend fun seedIfEmpty(db: AppDatabase) {
         if (db.userAccountDao().getUserAccountById(ACCOUNT_ID) != null) return
@@ -25,14 +40,7 @@ object DatabaseSeeder {
             val defaultName = "New User"
 
             // Seed main user account with realistic balance ($2,850.50)
-            db.userAccountDao().insertUserAccount(
-                UserAccountEntity(
-                    id = ACCOUNT_ID,
-                    name = defaultName,
-                    balanceCents = 285_050L,
-                    maskedAccountNumber = "0012482983"
-                )
-            )
+            ensureDefaultAccount(db)
 
             // Seed primary physical card
             db.cardDao().insertCard(

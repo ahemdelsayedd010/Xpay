@@ -2,6 +2,7 @@ package com.example.xpay.data.sms
 
 import androidx.room.withTransaction
 import com.example.xpay.data.local.AppDatabase
+import com.example.xpay.data.local.DatabaseSeeder
 import com.example.xpay.data.local.entities.TransactionEntity
 import com.example.xpay.data.model.Category
 import com.example.xpay.data.model.TransactionStatus
@@ -31,6 +32,7 @@ sealed interface ImportResult {
  * - Strict filtering of OTPs, ads, and non-transactions
  * - Arabic (٠-٩) and ASCII (0-9) digit normalization
  * - BigDecimal parsing for amounts and balances
+ * - Comprehensive Bank-AlAhly (NBE) & Egyptian bank SMS formats
  */
 class SmsTransactionParser {
 
@@ -41,27 +43,28 @@ class SmsTransactionParser {
     )
 
     private val failedTransaction = listOf(
-        "تم رفض", "رفض المعاملة", "معاملة مرفوضة", "عملية مرفوضة",
+        "تم رفض", "رفض المعاملة", "معاملة مرفوضة", "عملية مرفوضة", "مرفوضة", "غير ناجحة",
         "declined", "rejected", "failed transaction", "unsuccessful"
     )
 
     private val outgoingTransferKeywords = listOf(
-        "تم تنفيذ تحويل لحظي", "تحويل لحظي من", "تحويل صادر", "تم تحويل",
+        "تم تنفيذ تحويل لحظي", "تحويل لحظي من", "تحويل صادر", "تم تحويل", "تحويل من", "تحويل مبلغ",
         "sent transfer", "outgoing transfer", "transfer to"
     )
 
     private val incomingTransferKeywords = listOf(
-        "تم إضافة تحويل لحظي", "تحويل لحظي لبطاقتكم", "تحويل لحظي لحسابكم", "تحويل وارد"
+        "تم إضافة تحويل لحظي", "تحويل لحظي لبطاقتكم", "تحويل لحظي لحسابكم", "تحويل وارد", "تحويل إلى", "تحويل الي", "تم قيد",
+        "incoming transfer", "transfer from"
     )
 
     private val expenseKeywords = listOf(
-        "debit", "debited", "purchase", "spent", "paid", "withdrawn", "payment", "atm",
-        "خصم", "تم خصم", "شراء", "دفع", "سحب", "مشتريات"
+        "debit", "debited", "purchase", "spent", "paid", "withdrawn", "payment", "atm", "bill",
+        "خصم", "تم خصم", "عملية خصم", "خصمت", "تم الخصم", "شراء", "دفع", "سحب", "مشتريات", "سداد", "فاتورة", "دفع فاتورة"
     )
 
     private val incomeKeywords = listOf(
         "credit", "credited", "received", "deposited", "refund", "added", "salary",
-        "إيداع", "إضافة", "تم إضافة", "استرداد", "تحويل وارد", "إضافة الراتب"
+        "إيداع", "إضافة", "تم إضافة", "عملية إضافة", "قيد لصالحكم", "تم القيد", "استرداد", "تحويل وارد", "إضافة الراتب", "قيد لحسابكم"
     )
 
     fun parse(body: String): ParsedSms? {
@@ -119,30 +122,62 @@ class SmsTransactionParser {
 
     private fun hasCardOrAccountContext(lowerText: String): Boolean {
         val contextKeywords = listOf(
-            "card", "account", "acct",
-            "بطاقة", "بطاقتكم", "بطاقه", "حساب", "حسابكم", "تحويل لحظي"
+            "card", "account", "acct", "al ahly", "nbe", "ahly",
+            "بطاقة", "بطاقتكم", "بطاقه", "حساب", "حسابكم", "حساباتكم", "تحويل لحظي", "الاهلي", "الأهلي", "عملية", "تحويل"
         )
         return contextKeywords.any { lowerText.contains(it) }
     }
 
     private fun extractLast4(text: String): String? {
-        // 1. Masked card pattern: ****1713, xxxx-1713, etc.
-        val maskedRegex = Regex("""(?i)[*x.-]{2,}\s*(\d{4})\b""")
-        maskedRegex.find(text)?.groupValues?.get(1)?.let { return it }
 
-        // 2. Card/Account keyword pattern: card 1713, بطاقة رقم 0987, account ending in 1713
-        val keywordRegex = Regex("""(?iU)(?:card|account|acct|ending|بطاقة|بطاقتكم|حساب|حسابكم)\b\D{0,30}?(?:رقم|no\.?|#|\*|x|-)*\s*(\d{4})\b""")
-        keywordRegex.find(text)?.groupValues?.get(1)?.let { return it }
+        // 1. Full 16-digit (or masked) card pattern:
+        // 1234567890121713, xxxx-xxxx-xxxx-1713
+        // **** **** **** 1713
+        val fullCardRegex = Regex(
+            """(?<!\d)(?:[*x\d]{4}[-\s]?){3}(\d{4})(?!\d)""",
+            RegexOption.IGNORE_CASE
+        )
 
-        // 3. Fallback for "رقم 1713" when not "رقم مرجعي"
-        val refExclusionRegex = Regex("""(?iU)(?<!مرجعي\s)رقم\s*(\d{4})\b""")
-        refExclusionRegex.find(text)?.groupValues?.get(1)?.let { return it }
+        fullCardRegex.find(text)?.groupValues?.get(1)?.let {
+            return it
+        }
+
+        // 2. Masked card or account pattern:
+        // ****1713, xxxx-1713, *1713, x1713, **4321
+        val maskedRegex = Regex(
+            """[*x.-]{2,}\s*(\d{4})(?!\d)""",
+            RegexOption.IGNORE_CASE
+        )
+
+        maskedRegex.find(text)?.groupValues?.get(1)?.let {
+            return it
+        }
+
+        // 3. Card/Account keyword pattern:
+        // Card 1713, Account ending in 1713, account 4321
+        // بطاقة رقم 0987, حساب رقم 4321, حسابكم 4321, المنتهي ب 4321
+        val keywordRegex = Regex(
+            """(?iu)(?<![\p{L}\p{N}])(?:card|account|acct|ending(?:\s+with|\s+in)?|بطاقة|بطاقتكم|بطاقه|حساب|حسابكم|حساباتكم|المنتهي\s*(?:بـ|ب)?)(?![\p{L}\p{N}])[^\d\n]{0,40}?(?:رقم|no\.?|#)?\s*[*x.-]*(\d{4})(?!\d)"""
+        )
+
+        keywordRegex.find(text)?.groupValues?.get(1)?.let {
+            return it
+        }
+
+        // 4. Fallback for "رقم 1713", excluding reference numbers
+        val refExclusionRegex = Regex(
+            """(?iu)(?<![\p{L}\p{N}])رقم\s+(?!مرجعي\b)(\d{4})(?!\d)"""
+        )
+
+        refExclusionRegex.find(text)?.groupValues?.get(1)?.let {
+            return it
+        }
 
         return null
     }
 
     private fun extractAmountCents(text: String): Long? {
-        val regex = Regex("""(?i)(?:debited by|credited with|amount|egp|usd|eur|ج\.م|جم|جنيه|بمبلغ|مبلغ|خصم|تم خصم|إضافة|تم إضافة)\s*(?:egp|usd|eur|ج\.م|جم)?\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:egp|usd|eur|ج\.م|جم|جنيه|le|l\.e)""")
+        val regex = Regex("""(?i)(?:debited by|credited with|amount|egp|usd|eur|ج\.م|جم|جنيه|بمبلغ|مبلغ|بقيمة|قيمة|خصم|تم خصم|عملية خصم|إضافة|تم إضافة|عملية إضافة|سحب|شراء|سداد)\s*(?:egp|usd|eur|ج\.م|جم)?\s*([\d,]+(?:\.\d{1,2})?)|([\d,]+(?:\.\d{1,2})?)\s*(?:egp|usd|eur|ج\.م|جم|جنيه|le|l\.e)""")
         for (match in regex.findAll(text)) {
             val rawStr = (match.groupValues[1].ifEmpty { match.groupValues[2] }).replace(",", "")
             if (rawStr.isNotEmpty()) {
@@ -159,7 +194,7 @@ class SmsTransactionParser {
     }
 
     private fun extractBalanceCents(text: String): Long? {
-        val regex = Regex("""(?i)(?:bal|balance|available|الرصيد|المتاح)\s*(?:now|is|:)?\s*(?:egp|usd|eur|ج\.م|جم)?\s*([\d,]+(?:\.\d{1,2})?)""")
+        val regex = Regex("""(?i)(?:bal|balance|available|available bal|available balance|الرصيد المتاح|الرصيد الحالى|الرصيد الحالي|الرصيد|رصيد|المتاح)\s*(?:now|is|:)?\s*(?:egp|usd|eur|ج\.م|جم)?\s*([\d,]+(?:\.\d{1,2})?)""")
         val match = regex.find(text)
         if (match != null) {
             val rawStr = match.groupValues[1].replace(",", "")
@@ -209,7 +244,7 @@ class SmsTransactionParser {
 
     private fun convertArabicDigits(input: String): String {
         val arabicDigits = charArrayOf('٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩')
-        val easternDigits = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹')
+        val easternDigits = charArrayOf('۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '٨', '٩')
         val builder = StringBuilder(input.length)
 
         for (ch in input) {
@@ -238,9 +273,14 @@ class SmsImporter(private val db: AppDatabase) {
 
     private val parser = SmsTransactionParser()
 
-    suspend fun import(sender: String?, body: String, receivedAt: Long, configuredBankSender: String? = null): ImportResult {
-        if (!configuredBankSender.isNullOrBlank()) {
-            if (sender == null || !sender.contains(configuredBankSender, ignoreCase = true)) {
+    suspend fun import(
+        sender: String?,
+        body: String,
+        receivedAt: Long,
+        allowedSenders: Set<String>? = null
+    ): ImportResult {
+        if (allowedSenders != null) {
+            if (sender.isNullOrBlank() || allowedSenders.none { it.equals(sender.trim(), ignoreCase = true) }) {
                 return ImportResult.NotATransaction
             }
         }
@@ -250,14 +290,22 @@ class SmsImporter(private val db: AppDatabase) {
         val smsHash = generateHash("$sender:${parsed.last4.orEmpty()}:${parsed.amountCents}:$receivedAt:$body")
 
         return db.withTransaction {
-            val (accountId, cardId) = if (parsed.last4 != null) {
+            val (accountId: String, cardId: String?) = if (parsed.last4 != null) {
                 val card = db.cardDao().findByLast4(parsed.last4)
-                    ?: return@withTransaction ImportResult.UnknownCard
-                card.accountId to card.id
+                if (card != null) {
+                    Pair(card.accountId, card.id)
+                } else {
+                    val defaultAccount = DatabaseSeeder.ensureDefaultAccount(db)
+                    Pair(defaultAccount.id, null)
+                }
             } else {
-                val account = db.userAccountDao().getFirstAccount()
-                    ?: return@withTransaction ImportResult.UnknownCard
-                account.id to null
+                val account = DatabaseSeeder.ensureDefaultAccount(db)
+                Pair(account.id, null)
+            }
+
+            // Ensure the user account exists in database before inserting transaction (prevents FK constraint failure)
+            if (db.userAccountDao().getUserAccountById(accountId) == null) {
+                DatabaseSeeder.ensureDefaultAccount(db)
             }
 
             val transaction = TransactionEntity(

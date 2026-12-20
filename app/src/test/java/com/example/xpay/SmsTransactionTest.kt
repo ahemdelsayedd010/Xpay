@@ -23,6 +23,12 @@ class SmsTransactionTest {
     val sms9 = "تم رفض المعاملة التي تمت على 5202 من خلال CIB-Amoun Hotel بتاريخ 24/10 لعدم وجود رصيد كافي"
     val sms10 = "تم تنفيذ تحويل لحظي من بطاقتكم مسبقة الدفع بمبلغ 2.00 جم إلى السيد ا** ع*** رقم مرجعي 422967125692 يوم 10-06 الساعة 14:48 للمزيد اتصل بـ 19623"
     val sms10b = "تم تنفيذ تحويل لحظي من بطاقتكم مسبقة الدفع بمبلغ 21.00 جم إلى Ahmed E*** A**** H** رقم مرجعي 814795616692 يوم 12-13 الساعة 13:58 للمزيد اتصل بـ 19623"
+
+    val smsAlAhly1 = "Al Ahly Net: تم خصم مبلغ 1,500.00 جم من حساب رقم **4321 لدى Carrefour بتاريخ 15/01. الرصيد المتاح 12,450.00 جم"
+    val smsAlAhly2 = "تم خصم بقيمة 450.00 جم من حسابكم رقم **1234 لصلاحية سداد فاتورة كهرباء"
+    val smsAlAhly3 = "Al Ahly Net: تم إضافة مبلغ 10,000.00 جم لحسابكم رقم **4321 تحويل وارد"
+    val smsAlAhly4 = "تم سحب مبلغ 1,000.00 جم من ماكينة NBE بالبطاقة رقم **5897 الرصيد المتاح 4,000.00 جم"
+
     @Test
     fun testSms1_DebitTransaction_ParsedSuccessfully() {
         val result = parser.parse(sms1)
@@ -83,14 +89,14 @@ class SmsTransactionTest {
         assertEquals(425L, result?.balanceCents)
         assertEquals("AMAN ELECTRONIC", result?.merchant)
     }
+
     @Test
     fun testSms8_ArabicDebitTransaction_ParsedSuccessfully() {
-        //"تم خصم مبلغ EGP 398.41 بتاريخ 24/10 الساعة 11:29:12 من بطاقة الخصم المباشر 5202 من خلال PACU 11500201"
         val result = parser.parse(sms8)
         assertNotNull("SMS 8 should be parsed as a valid Arabic debit transaction", result)
         assertEquals("5202", result?.last4)
         assertEquals(TransactionType.EXPENSE, result?.type)
-        assertEquals(39841L, result?.amountCents) //EGP 398.41
+        assertEquals(39841L, result?.amountCents)
         assertEquals("EGP", result?.currency)
         assertNull(result?.balanceCents)
         assertEquals("ATM", result?.merchant)
@@ -136,5 +142,44 @@ class SmsTransactionTest {
         assertEquals(2100L, result?.amountCents)
         assertEquals("EGP", result?.currency)
         assertEquals("Ahmed E*** A**** H**", result?.merchant)
+    }
+
+    @Test
+    fun testAlAhly1_DebitAccount_ParsedSuccessfully() {
+        val result = parser.parse(smsAlAhly1)
+        assertNotNull("Al Ahly SMS 1 should be parsed", result)
+        assertEquals("4321", result?.last4)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(150000L, result?.amountCents)
+        assertEquals(1245000L, result?.balanceCents)
+        assertEquals("Carrefour", result?.merchant)
+    }
+
+    @Test
+    fun testAlAhly2_BqimaExpense_ParsedSuccessfully() {
+        val result = parser.parse(smsAlAhly2)
+        assertNotNull("Al Ahly SMS 2 with 'بقيمة' should be parsed", result)
+        assertEquals("1234", result?.last4)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(45000L, result?.amountCents)
+    }
+
+    @Test
+    fun testAlAhly3_CreditAccount_ParsedSuccessfully() {
+        val result = parser.parse(smsAlAhly3)
+        assertNotNull("Al Ahly SMS 3 credit should be parsed", result)
+        assertEquals("4321", result?.last4)
+        assertEquals(TransactionType.INCOME, result?.type)
+        assertEquals(1000000L, result?.amountCents)
+    }
+
+    @Test
+    fun testAlAhly4_AtmWithdrawal_ParsedSuccessfully() {
+        val result = parser.parse(smsAlAhly4)
+        assertNotNull("Al Ahly SMS 4 ATM withdrawal should be parsed", result)
+        assertEquals("5897", result?.last4)
+        assertEquals(TransactionType.EXPENSE, result?.type)
+        assertEquals(100000L, result?.amountCents)
+        assertEquals(400000L, result?.balanceCents)
     }
 }

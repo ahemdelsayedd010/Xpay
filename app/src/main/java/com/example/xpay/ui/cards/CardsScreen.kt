@@ -58,9 +58,9 @@ private val sampleCardActions = listOf(
 private val sampleCards = listOf(
     Card(
         brandId = R.drawable.ic_mastercard3_foreground,
-        holderName = "Arthur Taylor",
+        holderName = "Ahmed",
         cardNumber = "0000 0000 0000 0000",
-        availableBalance = 1524500L,
+        availableBalance = 0L,
         expiryMonth = 5,
         expiryYear = 2029,
         cardType = "Physical Card",

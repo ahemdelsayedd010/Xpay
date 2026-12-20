@@ -29,16 +29,19 @@ class SmsReceiver : BroadcastReceiver() {
         val fullBody = bodyBuilder.toString()
         if (fullBody.isBlank()) return
 
-        val appDatabase = (context.applicationContext as XpayApp).database
+        val app = context.applicationContext as XpayApp
+        val appDatabase = app.database
         val importer = SmsImporter(appDatabase)
         val pendingResult = goAsync()
 
         CoroutineScope(Dispatchers.IO).launch {
             try {
+                val allowedSenders = app.bankSenderRepository.getSelectedSendersSync()
                 importer.import(
                     sender = sender,
                     body = fullBody,
-                    receivedAt = timestamp
+                    receivedAt = timestamp,
+                    allowedSenders = allowedSenders
                 )
             } finally {
                 pendingResult.finish()

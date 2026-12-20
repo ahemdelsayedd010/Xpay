@@ -5,6 +5,7 @@ import androidx.room.Room
 import com.example.xpay.data.local.AppDatabase
 import com.example.xpay.data.local.DatabaseSeeder
 import com.example.xpay.data.repository.AccountRepository
+import com.example.xpay.data.repository.BankSenderRepository
 import com.example.xpay.data.repository.CardRepository
 import com.example.xpay.data.repository.TransactionRepository
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,10 @@ class XpayApp : Application() {
 
     val accountRepository by lazy {
         AccountRepository(database.userAccountDao())
+    }
+
+    val bankSenderRepository by lazy {
+        BankSenderRepository(this)
     }
 
     override fun onCreate() {

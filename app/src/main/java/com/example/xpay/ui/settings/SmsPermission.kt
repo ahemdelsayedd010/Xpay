@@ -32,6 +32,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,6 +41,8 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +67,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.xpay.R
 import com.example.xpay.XpayApp
+import com.example.xpay.data.sms.DiscoveredSender
 import com.example.xpay.data.sms.InboxScanner
 import com.example.xpay.data.sms.ScanSummary
 import com.example.xpay.ui.theme.DebitRed
@@ -80,6 +85,9 @@ data class SmsPermissionUiState(
     val hasReadSms: Boolean = false,
     val isPermanentlyDenied: Boolean = false,
     val isScanning: Boolean = false,
+    val isDiscoveringSenders: Boolean = false,
+    val discoveredSenders: List<DiscoveredSender> = emptyList(),
+    val selectedSenders: Set<String> = emptySet(),
     val scanSummary: ScanSummary? = null,
     val scanError: String? = null
 ) {
@@ -97,6 +105,8 @@ fun SmsConnection(
     val lifecycleOwner = LocalLifecycleOwner.current
     val coroutineScope = rememberCoroutineScope()
 
+    val app = remember(context) { context.applicationContext as? XpayApp }
+
     var hasReceiveSms by remember {
         mutableStateOf(!isPreview && context.hasPermission(Manifest.permission.RECEIVE_SMS))
     }
@@ -106,8 +116,13 @@ fun SmsConnection(
     var hasRequestedOnce by rememberSaveable { mutableStateOf(false) }
     var isPermanentlyDenied by remember { mutableStateOf(false) }
     var isScanning by remember { mutableStateOf(false) }
+    var isDiscoveringSenders by remember { mutableStateOf(false) }
+    var discoveredSenders by remember { mutableStateOf<List<DiscoveredSender>>(emptyList()) }
     var scanSummary by remember { mutableStateOf<ScanSummary?>(null) }
     var scanError by remember { mutableStateOf<String?>(null) }
+
+    val selectedSenders by (app?.bankSenderRepository?.selectedSenders?.collectAsState(initial = emptySet())
+        ?: remember { mutableStateOf(emptySet()) })
 
     fun refreshPermissionState() {
         val receiveGranted = context.hasPermission(Manifest.permission.RECEIVE_SMS)
@@ -135,11 +150,35 @@ fun SmsConnection(
         }
     }
 
+    fun discoverSenders() {
+        if (!hasReadSms || app == null) return
+        isDiscoveringSenders = true
+        coroutineScope.launch {
+            try {
+                val list = InboxScanner(context, app.database).discoverSenders(selectedSenders)
+                discoveredSenders = list
+            } catch (e: Exception) {
+                android.util.Log.e("XpaySms", "Failed to discover senders: ${e.message}", e)
+            } finally {
+                isDiscoveringSenders = false
+            }
+        }
+    }
+
+    LaunchedEffect(hasReadSms, selectedSenders) {
+        if (hasReadSms) {
+            discoverSenders()
+        }
+    }
+
     if (!isPreview) {
         DisposableEffect(lifecycleOwner) {
             val observer = LifecycleEventObserver { _, event ->
                 if (event == Lifecycle.Event.ON_RESUME) {
                     refreshPermissionState()
+                    if (hasReadSms) {
+                        discoverSenders()
+                    }
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -178,14 +217,17 @@ fun SmsConnection(
     }
 
     fun scanInbox() {
-        if (isScanning || !hasReadSms) return
+        if (isScanning || !hasReadSms || app == null) return
+        if (selectedSenders.isEmpty()) {
+            scanError = "Please select at least one bank sender below first."
+            return
+        }
         isScanning = true
         scanError = null
 
         coroutineScope.launch {
             try {
-                val appDb = (context.applicationContext as XpayApp).database
-                val summary = InboxScanner(context, appDb).scanInbox()
+                val summary = InboxScanner(context, app.database).scanInbox(allowedSenders = selectedSenders)
                 scanSummary = summary
             } catch (_: SecurityException) {
                 scanError = "SMS read permission is required to scan your inbox."
@@ -198,6 +240,14 @@ fun SmsConnection(
         }
     }
 
+    fun toggleSender(sender: String, isSelected: Boolean) {
+        app?.let {
+            coroutineScope.launch {
+                it.bankSenderRepository.toggleSender(sender, isSelected)
+            }
+        }
+    }
+
     SmsConnectionContent(
         modifier = modifier,
         uiState = SmsPermissionUiState(
@@ -205,13 +255,18 @@ fun SmsConnection(
             hasReadSms = hasReadSms,
             isPermanentlyDenied = isPermanentlyDenied,
             isScanning = isScanning,
+            isDiscoveringSenders = isDiscoveringSenders,
+            discoveredSenders = discoveredSenders,
+            selectedSenders = selectedSenders,
             scanSummary = scanSummary,
             scanError = scanError
         ),
         onBackClick = onBackClick,
         onRequestPermissions = ::requestMissingPermissions,
         onOpenAppSettings = ::openAppSettings,
-        onScanInbox = ::scanInbox
+        onScanInbox = ::scanInbox,
+        onToggleSender = ::toggleSender,
+        onRefreshSenders = ::discoverSenders
     )
 }
 
@@ -222,7 +277,9 @@ fun SmsConnectionContent(
     onBackClick: () -> Unit = {},
     onRequestPermissions: () -> Unit = {},
     onOpenAppSettings: () -> Unit = {},
-    onScanInbox: () -> Unit = {}
+    onScanInbox: () -> Unit = {},
+    onToggleSender: (sender: String, isSelected: Boolean) -> Unit = { _, _ -> },
+    onRefreshSenders: () -> Unit = {}
 ) {
     Box(
         modifier = modifier
@@ -323,6 +380,25 @@ fun SmsConnectionContent(
                     Spacer(modifier = Modifier.height(20.dp))
 
                     Text(
+                        text = "Bank Senders",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF4B5563),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, bottom = 8.dp)
+                    )
+
+                    BankSendersCard(
+                        isDiscovering = uiState.isDiscoveringSenders,
+                        discoveredSenders = uiState.discoveredSenders,
+                        onToggleSender = onToggleSender,
+                        onRefreshSenders = onRefreshSenders
+                    )
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
+                    Text(
                         text = "Inbox History",
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
@@ -336,6 +412,7 @@ fun SmsConnectionContent(
                         isScanning = uiState.isScanning,
                         scanSummary = uiState.scanSummary,
                         scanError = uiState.scanError,
+                        hasSelectedSenders = uiState.selectedSenders.isNotEmpty(),
                         onScanInbox = onScanInbox
                     )
                 }
@@ -453,7 +530,7 @@ private fun SmsStatusHeroCard(uiState: SmsPermissionUiState) {
 
         Text(
             text = if (uiState.allGranted) {
-                "Xpay listens for incoming bank alerts to log transactions, match cards, and refresh your balance automatically."
+                "Xpay listens for incoming bank alerts from your selected banks to log transactions, match cards, and refresh your balance automatically."
             } else {
                 "Grant SMS permissions so Xpay can detect bank transaction alerts automatically and scan your inbox for past entries."
             },
@@ -566,10 +643,158 @@ private fun PermanentlyDeniedBanner() {
 }
 
 @Composable
+private fun BankSendersCard(
+    isDiscovering: Boolean,
+    discoveredSenders: List<DiscoveredSender>,
+    onToggleSender: (sender: String, isSelected: Boolean) -> Unit,
+    onRefreshSenders: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color.White)
+            .padding(16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Allowed Bank Senders",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Select which senders Xpay will process transactions from.",
+                    fontSize = 12.sp,
+                    lineHeight = 17.sp,
+                    color = TextSecondary
+                )
+            }
+
+            if (isDiscovering) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = PrimaryButton
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color(0xFFF3F4F6))
+                        .clickable { onRefreshSenders() }
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_info),
+                        contentDescription = "Refresh Senders",
+                        tint = TextPrimary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (discoveredSenders.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFF9FAFB))
+                    .padding(16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (isDiscovering) "Scanning inbox for bank senders..." else "No bank senders detected in inbox yet.",
+                    fontSize = 13.sp,
+                    color = TextSecondary
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFFF9FAFB))
+            ) {
+                discoveredSenders.forEachIndexed { index, senderItem ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onToggleSender(senderItem.sender, !senderItem.isSelected) }
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(CircleShape)
+                                    .background(PrimaryButton),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = senderItem.sender.take(2).uppercase(),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = senderItem.sender,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "${senderItem.sender} (${senderItem.transactionCount} transactions)",
+                                    fontSize = 12.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+
+                        Checkbox(
+                            checked = senderItem.isSelected,
+                            onCheckedChange = { checked -> onToggleSender(senderItem.sender, checked) },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = PrimaryButton,
+                                uncheckedColor = Color(0xFF9CA3AF)
+                            )
+                        )
+                    }
+
+                    if (index < discoveredSenders.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            color = Color(0xFFE5E7EB),
+                            thickness = 0.5.dp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun InboxScanCard(
     isScanning: Boolean,
     scanSummary: ScanSummary?,
     scanError: String?,
+    hasSelectedSenders: Boolean,
     onScanInbox: () -> Unit
 ) {
     Column(
@@ -589,7 +814,7 @@ private fun InboxScanCard(
         Spacer(modifier = Modifier.height(4.dp))
 
         Text(
-            text = "Scan your SMS inbox for previous bank alerts. Duplicate messages are skipped automatically.",
+            text = "Scan your SMS inbox for previous bank alerts from your selected senders. Duplicate messages are skipped automatically.",
             fontSize = 12.sp,
             lineHeight = 18.sp,
             color = TextSecondary
@@ -634,7 +859,7 @@ private fun InboxScanCard(
 
         Button(
             onClick = onScanInbox,
-            enabled = !isScanning,
+            enabled = !isScanning && hasSelectedSenders,
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
                 .widthIn(max = 320.dp)
@@ -768,6 +993,12 @@ fun SmsConnectionGrantedPreview() {
             uiState = SmsPermissionUiState(
                 hasReceiveSms = true,
                 hasReadSms = true,
+                discoveredSenders = listOf(
+                    DiscoveredSender(sender = "CIB", transactionCount = 14, isSelected = true),
+                    DiscoveredSender(sender = "BM", transactionCount = 8, isSelected = true),
+                    DiscoveredSender(sender = "HSBC", transactionCount = 3, isSelected = false)
+                ),
+                selectedSenders = setOf("CIB", "BM"),
                 scanSummary = ScanSummary(
                     totalScanned = 128,
                     importedCount = 14,
