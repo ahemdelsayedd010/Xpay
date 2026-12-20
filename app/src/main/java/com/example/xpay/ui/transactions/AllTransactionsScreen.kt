@@ -109,7 +109,7 @@ fun AllTransactionTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -128,8 +128,8 @@ fun AllTransactionTopBar(
             )
         }
         Text(
-            text = "Transactions History",
-            fontWeight = FontWeight.ExtraBold,
+            text = "My Transactions",
+            fontWeight = FontWeight.Bold,
             fontSize = 20.sp,
             color = Color.Black
         )
