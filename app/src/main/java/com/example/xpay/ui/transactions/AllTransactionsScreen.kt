@@ -27,7 +27,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,13 +37,12 @@ import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Transaction
 import com.example.xpay.ui.components.TransactionItems
 import com.example.xpay.ui.theme.LightBg
-import com.example.xpay.ui.theme.XpayTheme
 
 
 @Composable
 fun AllTransactionsScreen(
     onBackClick: () -> Unit = {},
-    viewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    viewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 

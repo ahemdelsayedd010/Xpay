@@ -10,7 +10,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 data class AllTransactionsUiState(
     val filter: TransactionsFilter = TransactionsFilter.ALL,
@@ -18,12 +20,15 @@ data class AllTransactionsUiState(
     val isLoading: Boolean = false
 )
 
-class AllTransactionsViewModel(
-    transactionRepository: TransactionRepository
+class TransactionsViewModel(
+    private val transactionRepository: TransactionRepository
 ) : ViewModel() {
 
     private val _filter = MutableStateFlow(TransactionsFilter.ALL)
     val filter: StateFlow<TransactionsFilter> = _filter
+
+    private val _recentTransactions = MutableStateFlow<List<Transaction>> (emptyList())
+    val recentTransactions: StateFlow<List<Transaction>> = _recentTransactions
 
     val uiState: StateFlow<AllTransactionsUiState> = combine(
         _filter,
@@ -47,6 +52,17 @@ class AllTransactionsViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = AllTransactionsUiState(isLoading = true)
     )
+
+    init {
+        loadRecentTransactions()
+    }
+    fun loadRecentTransactions(limits: Int = 5) {
+        viewModelScope.launch {
+            transactionRepository.recent(limits).collect { entities ->
+                _recentTransactions.value = entities.map { it.toUi() }
+            }
+        }
+    }
 
     fun onFilterSelected(filter: TransactionsFilter) {
         _filter.value = filter

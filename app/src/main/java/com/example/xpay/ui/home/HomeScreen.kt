@@ -28,7 +28,7 @@ import com.example.xpay.ui.components.Transaction
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
-import com.example.xpay.ui.transactions.AllTransactionsViewModel
+import com.example.xpay.ui.transactions.TransactionsViewModel
 
 private val sampleHomeActions = listOf(
     Action("Send Money", R.drawable.ph_send_money, "Send money to recipient"),
@@ -42,7 +42,7 @@ fun HomeScreen(
     onSeeAllClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    transactionViewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    transactionViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
     ) {
     Box(
         modifier = Modifier
@@ -86,11 +86,11 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                val uiState by transactionViewModel.uiState.collectAsStateWithLifecycle()
+                val recentTransactions by transactionViewModel.recentTransactions.collectAsStateWithLifecycle()
                 // Transaction History List
                 TransationItemTile(
                     title = "Transactions History",
-                    transactions = uiState.transactions,
+                    transactions = recentTransactions,
                     onSeeAllClick = onSeeAllClick)
 
                 Spacer(modifier = Modifier.height(100.dp))

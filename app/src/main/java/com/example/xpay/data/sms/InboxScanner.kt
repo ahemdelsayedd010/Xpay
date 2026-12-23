@@ -1,8 +1,8 @@
 package com.example.xpay.data.sms
 
 import android.content.Context
-import android.net.Uri
 import android.provider.Telephony
+import android.util.Log
 import com.example.xpay.data.local.AppDatabase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -20,123 +20,89 @@ data class DiscoveredSender(
     val isSelected: Boolean = false
 )
 
+private data class RawSms(val sender: String?, val body: String, val date: Long)
+
 class InboxScanner(
     private val context: Context,
-    private val db: AppDatabase
+    db: AppDatabase
 ) {
 
     private val importer = SmsImporter(db)
     private val parser = SmsTransactionParser()
 
-    suspend fun discoverSenders(selectedSenders: Set<String> = emptySet()): List<DiscoveredSender> = withContext(Dispatchers.IO) {
-        val uri: Uri = Telephony.Sms.Inbox.CONTENT_URI
-        val projection = arrayOf(
-            Telephony.Sms.Inbox.ADDRESS,
-            Telephony.Sms.Inbox.BODY
-        )
+    /** Lists senders whose messages parse as bank transactions, most active first. */
+    suspend fun discoverSenders(
+        selectedSenders: Set<String> = emptySet()
+    ): List<DiscoveredSender> = withContext(Dispatchers.IO) {
+        val counts = mutableMapOf<String, Int>()
 
-        val senderCounts = mutableMapOf<String, Int>()
-
-        val cursor = context.contentResolver.query(
-            uri,
-            projection,
-            null,
-            null,
-            null
-        )
-
-        cursor?.use { c ->
-            val addressIndex = c.getColumnIndex(Telephony.Sms.Inbox.ADDRESS)
-            val bodyIndex = c.getColumnIndex(Telephony.Sms.Inbox.BODY)
-
-            while (c.moveToNext()) {
-                val rawSender = if (addressIndex != -1) c.getString(addressIndex) else null
-                val body = if (bodyIndex != -1) c.getString(bodyIndex) else ""
-
-                val sender = rawSender?.trim()
-                if (!sender.isNullOrBlank() && body.isNotBlank()) {
-                    if (parser.parse(body) != null) {
-                        senderCounts[sender] = (senderCounts[sender] ?: 0) + 1
-                    }
-                }
+        forEachInboxSms(newestFirst = true) { sms ->
+            val sender = sms.sender?.trim()
+            if (!sender.isNullOrEmpty() && parser.parse(sms.body) != null) {
+                counts.merge(sender, 1, Int::plus)
             }
         }
 
-        senderCounts.map { (sender, count) ->
+        counts.map { (sender, count) ->
             DiscoveredSender(
                 sender = sender,
                 transactionCount = count,
-                isSelected = selectedSenders.any { it.equals(sender, ignoreCase = true) }
+                isSelected = isAllowedSender(sender, selectedSenders)
             )
         }.sortedByDescending { it.transactionCount }
     }
 
-    suspend fun scanInbox(allowedSenders: Set<String>? = null): ScanSummary = withContext(Dispatchers.IO) {
-        if (allowedSenders != null && allowedSenders.isEmpty()) {
-            return@withContext ScanSummary(
-                totalScanned = 0,
-                importedCount = 0,
-                duplicateCount = 0,
-                unknownCardCount = 0
-            )
-        }
+    /** Imports old SMS from [allowedSenders] only. An empty set imports nothing. */
+    suspend fun scanInbox(allowedSenders: Set<String>): ScanSummary = withContext(Dispatchers.IO) {
+        var total = 0
+        var imported = 0
+        var duplicates = 0
+        var unknownCards = 0
 
-        val uri: Uri = Telephony.Sms.Inbox.CONTENT_URI
-        val projection = arrayOf(
-            Telephony.Sms.Inbox.ADDRESS,
-            Telephony.Sms.Inbox.BODY,
-            Telephony.Sms.Inbox.DATE
-        )
-
-        var totalScanned = 0
-        var importedCount = 0
-        var duplicateCount = 0
-        var unknownCardCount = 0
-
-        // Process oldest to newest so newest balance is applied last
-        val cursor = context.contentResolver.query(
-            uri,
-            projection,
-            null,
-            null,
-            "${Telephony.Sms.Inbox.DATE} ASC"
-        )
-
-        cursor?.use { c ->
-            val addressIndex = c.getColumnIndex(Telephony.Sms.Inbox.ADDRESS)
-            val bodyIndex = c.getColumnIndex(Telephony.Sms.Inbox.BODY)
-            val dateIndex = c.getColumnIndex(Telephony.Sms.Inbox.DATE)
-
-            while (c.moveToNext()) {
-                totalScanned++
-                val sender = if (addressIndex != -1) c.getString(addressIndex) else null
-                val body = if (bodyIndex != -1) c.getString(bodyIndex) else ""
-                val date = if (dateIndex != -1) c.getLong(dateIndex) else System.currentTimeMillis()
-
-                if (body.isNotBlank()) {
-                    try {
-                        val result = importer.import(sender, body, date, allowedSenders)
-                        if (result != ImportResult.NotATransaction) {
-                            android.util.Log.d("XpaySms", "Bank SMS found: result=$result, sender=$sender, body=$body")
-                        }
-                        when (result) {
-                            ImportResult.Imported -> importedCount++
-                            ImportResult.Duplicate -> duplicateCount++
-                            ImportResult.UnknownCard -> unknownCardCount++
-                            ImportResult.NotATransaction -> { /* ignore non-transactions */ }
-                        }
-                    } catch (e: Exception) {
-                        android.util.Log.e("XpaySms", "Error processing SMS: ${e.message}", e)
+        if (allowedSenders.isNotEmpty()) {
+            // Oldest first so the newest balance is applied last
+            forEachInboxSms(newestFirst = false) { sms ->
+                total++
+                try {
+                    when (importer.import(sms.sender, sms.body, sms.date, allowedSenders)) {
+                        ImportResult.Imported -> imported++
+                        ImportResult.Duplicate -> duplicates++
+                        ImportResult.UnknownCard -> unknownCards++
+                        ImportResult.NotATransaction -> Unit
                     }
+                } catch (e: Exception) {
+                    // Never log the SMS body: it contains private financial data
+                    Log.e(TAG, "Failed to import one SMS from ${sms.sender}", e)
                 }
             }
         }
 
-        ScanSummary(
-            totalScanned = totalScanned,
-            importedCount = importedCount,
-            duplicateCount = duplicateCount,
-            unknownCardCount = unknownCardCount
+        ScanSummary(total, imported, duplicates, unknownCards)
+    }
+
+    /** Single place that reads the inbox, so both functions above share the same cursor code. */
+    private inline fun forEachInboxSms(newestFirst: Boolean, action: (RawSms) -> Unit) {
+        val order = "${Telephony.Sms.Inbox.DATE} ${if (newestFirst) "DESC" else "ASC"}"
+        val cursor = context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms.Inbox.ADDRESS, Telephony.Sms.Inbox.BODY, Telephony.Sms.Inbox.DATE),
+            null,
+            null,
+            order
         )
+        cursor?.use { c ->
+            val addressIdx = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.ADDRESS)
+            val bodyIdx = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.BODY)
+            val dateIdx = c.getColumnIndexOrThrow(Telephony.Sms.Inbox.DATE)
+            while (c.moveToNext()) {
+                val body = c.getString(bodyIdx).orEmpty()
+                if (body.isBlank()) continue
+                action(RawSms(c.getString(addressIdx), body, c.getLong(dateIdx)))
+            }
+        }
+    }
+
+    private companion object {
+        const val TAG = "XpaySms"
     }
 }

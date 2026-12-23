@@ -45,14 +45,14 @@ fun BottomMenu(
             .fillMaxWidth()
             .padding(horizontal = 28.dp)
             .shadow(
-                elevation = 1.dp,
+                elevation = 2.dp,
                 shape = menuShape,
                 spotColor = Color.Black.copy(alpha = 0.6f),
                 ambientColor = Color.Black.copy(alpha = 0.6f)
             )
             .clip(menuShape)
             .background(Color.White)
-            .padding(vertical = 3.dp)
+            .padding(vertical = 4.dp)
     ) {
         items.forEach { item ->
             val isSelected = item.route == backStackEntry.value?.destination?.route

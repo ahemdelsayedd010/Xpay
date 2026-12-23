@@ -8,12 +8,12 @@ import com.example.xpay.XpayApp
 import com.example.xpay.ui.analytics.AnalyticsViewModel
 import com.example.xpay.ui.cards.CardViewModel
 import com.example.xpay.ui.home.HomeViewModel
-import com.example.xpay.ui.transactions.AllTransactionsViewModel
+import com.example.xpay.ui.transactions.TransactionsViewModel
 
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer {
-            AllTransactionsViewModel(
+            TransactionsViewModel(
                 transactionRepository = xpayApp().transactionRepository
             )
         }

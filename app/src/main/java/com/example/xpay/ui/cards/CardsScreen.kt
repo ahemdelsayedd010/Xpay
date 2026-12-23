@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
+import com.example.xpay.data.model.TransactionType
 import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
@@ -46,7 +47,7 @@ import com.example.xpay.ui.components.BlurredLoadingOverlay
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
-import com.example.xpay.ui.transactions.AllTransactionsViewModel
+import com.example.xpay.ui.transactions.TransactionsViewModel
 
 private val sampleCardActions = listOf(
     Action("Freeze", R.drawable.ic_scan),
@@ -73,7 +74,7 @@ fun CardsScreen(
     onSeeAllClick: () -> Unit = {},
     onBackClick: () -> Unit  = {},
     viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    expenditureViewModel: AllTransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    expenditureViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     var showAddCardSheet by remember { mutableStateOf(false) }
     var showMonthlyLimitSheet by remember { mutableStateOf(false) }
@@ -85,9 +86,14 @@ fun CardsScreen(
         transactionState.transactions
             .asSequence()
             .filter { !it.isIncoming }
-            .take(5)
             .toList()
     }
+//    val expenses = transactionState.filter {
+//        it.type == TransactionType.EXPENSE && it.timestamp in from..to
+//    }
+//    for (t in expenses) {
+//
+//    }
     BlurredLoadingOverlay(
         isLoading = uiState.isLoading
     ) {

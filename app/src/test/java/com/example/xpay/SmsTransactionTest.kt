@@ -28,6 +28,7 @@ class SmsTransactionTest {
     val smsAlAhly2 = "تم خصم بقيمة 450.00 جم من حسابكم رقم **1234 لصلاحية سداد فاتورة كهرباء"
     val smsAlAhly3 = "Al Ahly Net: تم إضافة مبلغ 10,000.00 جم لحسابكم رقم **4321 تحويل وارد"
     val smsAlAhly4 = "تم سحب مبلغ 1,000.00 جم من ماكينة NBE بالبطاقة رقم **5897 الرصيد المتاح 4,000.00 جم"
+    val vfCashSms = ""
 
     @Test
     fun testSms1_DebitTransaction_ParsedSuccessfully() {
