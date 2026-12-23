@@ -56,6 +56,7 @@ fun HomeScreen(
                 .statusBarsPadding()
         ) {
             val uiState by homeViewModel.account.collectAsStateWithLifecycle()
+            val recentTransactions by transactionViewModel.recentTransactions.collectAsStateWithLifecycle()
             // Top Header Bar (Fixed)
             TopBar(
                 name = uiState.name,
@@ -86,7 +87,6 @@ fun HomeScreen(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                val recentTransactions by transactionViewModel.recentTransactions.collectAsStateWithLifecycle()
                 // Transaction History List
                 TransationItemTile(
                     title = "Transactions History",

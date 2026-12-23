@@ -19,7 +19,8 @@ object AppViewModelProvider {
         }
         initializer {
             CardViewModel(
-                cardRepository = xpayApp().cardRepository
+                cardRepository = xpayApp().cardRepository,
+                transactionsRepository = xpayApp().transactionRepository
             )
         }
         initializer {

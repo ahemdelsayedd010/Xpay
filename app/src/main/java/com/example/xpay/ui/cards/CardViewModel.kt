@@ -6,25 +6,56 @@ import com.example.xpay.R
 import com.example.xpay.data.local.DatabaseSeeder
 import com.example.xpay.data.local.entities.CardEntity
 import com.example.xpay.data.repository.CardRepository
+import com.example.xpay.data.repository.TransactionRepository
 import com.example.xpay.ui.mapper.toUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 data class AllCardUiState(
     val allCards: List<Card> = emptyList(),
     val isLoading: Boolean = false
 )
 
-class CardViewModel(private val cardRepository: CardRepository): ViewModel() {
+class CardViewModel(
+    private val cardRepository: CardRepository,
+    private val transactionsRepository: TransactionRepository
+    ): ViewModel() {
 
     private val _cards = MutableStateFlow(AllCardUiState(isLoading = true))
     val cards: StateFlow<AllCardUiState> = _cards.asStateFlow()
 
+    private val _spentByMonth = MutableStateFlow(0L)
+    val spentByMonth: StateFlow<Long> = _spentByMonth.asStateFlow()
+
     init {
         loadCards()
+        loadMonthlySpending()
+    }
+
+    fun loadMonthlySpending() {
+        viewModelScope.launch {
+            val (from, to) = currentMonthRange()
+            transactionsRepository.spentBetween(from, to).collect { totalCents ->
+                _spentByMonth.value = totalCents
+            }
+        }
+    }
+
+    private fun currentMonthRange(): Pair<Long, Long> {
+        val now = System.currentTimeMillis()
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val startOfMonth = calendar.timeInMillis
+        return Pair(startOfMonth, now)
     }
 
     private fun loadCards() {

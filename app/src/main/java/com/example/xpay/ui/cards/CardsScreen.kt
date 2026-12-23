@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
-import com.example.xpay.data.model.TransactionType
 import com.example.xpay.ui.AppViewModelProvider
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.AmountText
@@ -73,27 +72,32 @@ private val sampleCards = listOf(
 fun CardsScreen(
     onSeeAllClick: () -> Unit = {},
     onBackClick: () -> Unit  = {},
-    viewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    expenditureViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    cardViewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    transactionsViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
 ) {
     var showAddCardSheet by remember { mutableStateOf(false) }
     var showMonthlyLimitSheet by remember { mutableStateOf(false) }
 
-    val uiState by viewModel.cards.collectAsStateWithLifecycle()
+    val uiState by cardViewModel.cards.collectAsStateWithLifecycle()
     val displayCards = if (uiState.allCards.isNotEmpty()) uiState.allCards else sampleCards
-    val transactionState by expenditureViewModel.uiState.collectAsStateWithLifecycle()
-    val expenditures = remember(transactionState.transactions) {
-        transactionState.transactions
-            .asSequence()
-            .filter { !it.isIncoming }
-            .toList()
-    }
-//    val expenses = transactionState.filter {
-//        it.type == TransactionType.EXPENSE && it.timestamp in from..to
+    val recentTransactions by transactionsViewModel.recentTransactions.collectAsStateWithLifecycle()
+
+    // Monthly spending collected from CardViewModel
+    val spentByMonthCents by cardViewModel.spentByMonth.collectAsStateWithLifecycle()
+    val spentByMonthDollars = spentByMonthCents / 100
+
+//    // calculate monthly spending
+//    val transactionState by transactionsViewModel.uiState.collectAsStateWithLifecycle()
+//    val expenditures = remember(transactionState.transactions) {
+//        transactionState.transactions
+//            .asSequence()
+//            .filter { !it.isIncoming }
+//            .toList()
 //    }
-//    for (t in expenses) {
 //
-//    }
+//    var totalSpent = 0L
+//    for (t in expenditures) totalSpent += t.amountCents
+
     BlurredLoadingOverlay(
         isLoading = uiState.isLoading
     ) {
@@ -143,7 +147,7 @@ fun CardsScreen(
                             when (action.title) {
                                 "Freeze", "Unfreeze" -> {
                                     activeCard?.let { card ->
-                                        viewModel.toggleFreezeCard(
+                                        cardViewModel.toggleFreezeCard(
                                             cardId = card.id,
                                             currentFreezeStatus = card.isFrozen
                                         )
@@ -159,7 +163,7 @@ fun CardsScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                     MonthlyLimitCard(
                         modifier = Modifier.clickable { showMonthlyLimitSheet = true },
-                        totalSpent = 0L,
+                        totalSpent = spentByMonthDollars,
                         monthlyLimit = (activeCard?.availableBalance ?: 1545000L) / 100
                     )
 
@@ -167,7 +171,7 @@ fun CardsScreen(
 
                     // Expenditure History List
                     TransationItemTile(
-                        transactions = expenditures,
+                        transactions = recentTransactions,
                         title = "Expenditures",
                         onSeeAllClick = onSeeAllClick
                     )
@@ -180,7 +184,7 @@ fun CardsScreen(
                 AddCardSheet(
                     onDismiss = { showAddCardSheet = false },
                     onAddNewCard = { newCard ->
-                        viewModel.addCard(newCard)
+                        cardViewModel.addCard(newCard)
                         showAddCardSheet = false
                     }
                 )
@@ -192,7 +196,7 @@ fun CardsScreen(
                     currentLimitCents = activeCardForSheet!!.availableBalance,
                     onDismiss = { showMonthlyLimitSheet = false },
                     onSetLimit = { newLimitCents ->
-                        viewModel.updateMonthlyLimit(
+                        cardViewModel.updateMonthlyLimit(
                             cardId = activeCardForSheet!!.id,
                             limitCents = newLimitCents
                         )
