@@ -3,6 +3,9 @@ package com.example.xpay.navigation
 import android.content.Context
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -59,10 +62,10 @@ fun Navigation(navController: NavHostController) {
         NavHost(
             navController = navController,
             startDestination = startDestination,
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
+            enterTransition = { fadeIn(animationSpec = tween(300))},
+            exitTransition = { fadeOut(animationSpec = tween(300))},
+            popEnterTransition = { fadeIn(animationSpec = tween(300))},
+            popExitTransition = { fadeOut(animationSpec = tween(300))}
         ) {
             composable("Login") {
                 val scope = rememberCoroutineScope()

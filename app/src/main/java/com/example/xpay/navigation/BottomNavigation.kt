@@ -42,7 +42,6 @@ fun BottomMenu(
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .fillMaxWidth()
             .padding(horizontal = 28.dp)
             .shadow(
                 elevation = 2.dp,
@@ -52,7 +51,7 @@ fun BottomMenu(
             )
             .clip(menuShape)
             .background(Color.White)
-            .padding(vertical = 4.dp)
+            .padding(2.dp)
     ) {
         items.forEach { item ->
             val isSelected = item.route == backStackEntry.value?.destination?.route
@@ -79,7 +78,7 @@ fun BottomMenuItem(
 
     Box(
         modifier = Modifier
-            .width(78.dp)
+            .width(76.dp)
             .height(60.dp)
             .clip(RoundedCornerShape(44.dp))
             .background(if (isSelected) activeHighlightColor else Color.Transparent)
