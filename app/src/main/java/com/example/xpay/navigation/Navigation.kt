@@ -90,7 +90,14 @@ fun Navigation(navController: NavHostController) {
             composable("Home") {
                 HomeScreen(
                     onSeeAllClick = { navController.navigate("AllTransactions") },
-                    onNotificationClick = { navController.navigate("Notifications") }
+                    onNotificationClick = { navController.navigate("Notifications")},
+                    onCardClick = { navController.navigate("Cards") {
+                        popUpTo(navController.graph.startDestinationId) {
+                            saveState = true
+                        }
+                        launchSingleTop = true
+                        restoreState = true
+                    } }
                 )
             }
             composable("Cards") {

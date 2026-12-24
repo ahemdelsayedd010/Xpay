@@ -191,7 +191,7 @@ fun SettingsScreen(
                 // Log Out Button
                 LogoutButton()
 
-                Spacer(modifier = Modifier.height(100.dp))
+                Spacer(modifier = Modifier.height(150.dp))
             }
         }
     }

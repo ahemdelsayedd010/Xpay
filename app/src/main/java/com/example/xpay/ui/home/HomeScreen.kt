@@ -20,29 +20,31 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.xpay.R
 import com.example.xpay.ui.AppViewModelProvider
+import com.example.xpay.ui.cards.CardViewModel
 import com.example.xpay.ui.components.Action
 import com.example.xpay.ui.components.QuickAction
 import com.example.xpay.ui.components.SavingsAccountCard
 import com.example.xpay.ui.components.TopBar
-import com.example.xpay.ui.components.Transaction
 import com.example.xpay.ui.components.TransationItemTile
 import com.example.xpay.ui.theme.LightBg
 import com.example.xpay.ui.theme.XpayTheme
 import com.example.xpay.ui.transactions.TransactionsViewModel
 
-private val sampleHomeActions = listOf(
-    Action("Send Money", R.drawable.ph_send_money, "Send money to recipient"),
-    Action("Airtime/Data", R.drawable.ph_airtime, "Recharge your mobile"),
-    Action("Pay Bills", R.drawable.ph_pay_bills, "Pay bills, electricity etc."),
-    Action("Cards", R.drawable.ph_cards, "You have 3 active cards")
-)
+//private val sampleHomeActions = listOf(
+//    Action("Send Money", R.drawable.ph_send_money, "Send money to recipient"),
+//    Action("Airtime/Data", R.drawable.ph_airtime, "Recharge your mobile"),
+//    Action("Pay Bills", R.drawable.ph_pay_bills, "Pay bills, electricity etc."),
+//    Action("Cards", R.drawable.ph_cards, "You have 3 active cards")
+//)
 
 @Composable
 fun HomeScreen(
     onSeeAllClick: () -> Unit = {},
     onNotificationClick: () -> Unit = {},
+    onCardClick: () -> Unit = {},
     homeViewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
-    transactionViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    transactionViewModel: TransactionsViewModel = viewModel(factory = AppViewModelProvider.Factory),
+    cardViewModel: CardViewModel = viewModel(factory = AppViewModelProvider.Factory)
     ) {
     Box(
         modifier = Modifier
@@ -57,10 +59,21 @@ fun HomeScreen(
         ) {
             val uiState by homeViewModel.account.collectAsStateWithLifecycle()
             val recentTransactions by transactionViewModel.recentTransactions.collectAsStateWithLifecycle()
+            val cardUiState by cardViewModel.cards.collectAsStateWithLifecycle()
+            val numberOfActiveCards = cardUiState.allCards.size
+
+
+            val homeActions = listOf(
+                Action("Send Money", R.drawable.ph_send_money, "Send money to recipient"),
+                Action("Airtime/Data", R.drawable.ph_airtime, "Recharge your mobile"),
+                Action("Pay Bills", R.drawable.ph_pay_bills, "Pay bills, electricity etc."),
+                Action("Cards", R.drawable.ph_cards, "You have $numberOfActiveCards active cards")
+            )
+
             // Top Header Bar (Fixed)
             TopBar(
                 name = uiState.name,
-                image = painterResource(R.drawable.ic_launcher_foreground),
+                image = painterResource(R.drawable.ic_user_circle),
                 onNotificationClick = onNotificationClick
             )
 
@@ -83,7 +96,18 @@ fun HomeScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Quick Actions Grid
-                QuickAction(actions = sampleHomeActions, modifier = Modifier, onActionClick = {})
+                QuickAction(
+                    actions = homeActions,
+                    modifier = Modifier,
+                    onActionClick = { action ->
+                        when (action.title) {
+                            "Cards" -> onCardClick()
+                            "Send Money" -> {}
+                            "Airtime/Data" -> {}
+                            "Pay Bills" -> {}
+                        }
+
+                    })
 
                 Spacer(modifier = Modifier.height(12.dp))
 

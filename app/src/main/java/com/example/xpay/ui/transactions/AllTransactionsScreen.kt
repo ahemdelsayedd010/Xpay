@@ -54,6 +54,7 @@ fun AllTransactionsScreen(
         },
         onBackClick = onBackClick
     )
+    Spacer(modifier = Modifier.height(100.dp))
 }
 
 @Composable

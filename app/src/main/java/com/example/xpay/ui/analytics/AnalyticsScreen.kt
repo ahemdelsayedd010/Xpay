@@ -110,7 +110,7 @@ fun AnalyticsScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(100.dp)) // Extra space for floating bottom bar
+                Spacer(modifier = Modifier.height(150.dp)) // Extra space for floating bottom bar
             }
         }
     }

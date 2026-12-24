@@ -39,7 +39,6 @@ fun TransationItemTile(
     transactions: List<Transaction>,
     modifier: Modifier = Modifier,
     title: String = "",
-    maxItemsToShow: Int = 3,
     onSeeAllClick: () -> Unit = {}
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -69,7 +68,7 @@ fun TransationItemTile(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            transactions.take(maxItemsToShow).forEach { item ->
+            transactions.forEach { item ->
                 key(item.id) {
                     TransactionItems(transaction = item)
                 }

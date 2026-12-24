@@ -114,7 +114,7 @@ fun ActionItems(
     Box(
         modifier = modifier
             .padding(2.dp)
-            .aspectRatio(1.3f) // Aspect ratio: slightly wider than 1:1 square
+            .aspectRatio(1.5f)
             .clip(RoundedCornerShape(20.dp)) // 20dp soft rounded corners
             .background(Color.White) // Crisp white card background
             .clickable { onClick() }
@@ -122,40 +122,38 @@ fun ActionItems(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween
 
         ) {
-            Box(
+            Icon(
+                painter = painterResource(action.iconId),
+                contentDescription = action.title,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(LightBg)
-                    .padding(8.dp)
-            ) {
-                Icon(
-                    painter = painterResource(action.iconId),
-                    contentDescription = action.title,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size(26.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(
-                text = action.title,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                    .size(26.dp)
             )
-            action.actionDetails?.let {
+
+            Column(
+                modifier = Modifier,
+                verticalArrangement = Arrangement.Bottom
+                ) {
                 Text(
-                    text = it,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = Color.Gray,
-                    modifier = Modifier,
-                    maxLines = 1
+                    text = action.title,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
+                action.actionDetails?.let {
+                    Text(
+                        text = it,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.Gray,
+                        modifier = Modifier,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

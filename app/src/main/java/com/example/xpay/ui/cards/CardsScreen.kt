@@ -85,6 +85,7 @@ fun CardsScreen(
     // Monthly spending collected from CardViewModel
     val spentByMonthCents by cardViewModel.spentByMonth.collectAsStateWithLifecycle()
     val spentByMonthDollars = spentByMonthCents / 100
+    var activeCard by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
 
 //    // calculate monthly spending
 //    val transactionState by transactionsViewModel.uiState.collectAsStateWithLifecycle()
@@ -122,7 +123,6 @@ fun CardsScreen(
                         .padding(horizontal = 12.dp)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    var activeCard by remember(displayCards) { mutableStateOf(displayCards.firstOrNull()) }
 
                     // Stacked Cards Deck
                     StackCards(
@@ -169,10 +169,10 @@ fun CardsScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    // Expenditure History List
+                    // Expenditure History List /* updated to recent transactions
                     TransationItemTile(
                         transactions = recentTransactions,
-                        title = "Expenditures",
+                        title = "Transactions History",
                         onSeeAllClick = onSeeAllClick
                     )
 

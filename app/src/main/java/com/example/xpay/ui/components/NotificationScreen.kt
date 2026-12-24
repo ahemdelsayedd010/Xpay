@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,6 +37,7 @@ import com.example.xpay.ui.theme.LightBg
 fun NotificationScreen(
     onBackClick: () -> Unit
 ) {
+    var selectedFilter by remember { mutableStateOf(NotificationsFilter.ALL) }
     Box(modifier = Modifier
         .fillMaxSize()
         .background(LightBg)
@@ -44,7 +49,12 @@ fun NotificationScreen(
             TopSection(
                 onBackClick = onBackClick
             )
-            NotificationsFilter()
+            NotificationsFilter(
+                selectedFilter = selectedFilter,
+                onFilterSelected = { newFilter ->
+                    selectedFilter = newFilter
+                }
+            )
 
             LazyColumn(
                 modifier = Modifier.fillMaxWidth()
