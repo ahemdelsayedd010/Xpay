@@ -36,7 +36,7 @@ class AnalyticsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<AnalyticsUiState> = _timeframe.flatMapLatest { timeframe ->
         val (from, to) = getTimeRange(timeframe)
-        val (prevFrom, prevTo) = getPreviousTimeRange(from, to)
+        val (prevFrom, prevTo) = getPreviousTimeRange(timeframe, from, to)
 
         combine(
             transactionRepository.categoryTotals(from, to),
@@ -86,21 +86,61 @@ class AnalyticsViewModel(
     }
 
     private fun getTimeRange(timeframe: String): Pair<Long, Long> {
+        val now = System.currentTimeMillis()
         val calendar = Calendar.getInstance()
-        val to = calendar.timeInMillis
-        when (timeframe) {
-            "Week" -> calendar.add(Calendar.DAY_OF_YEAR, -7)
-            "Month" -> calendar.add(Calendar.DAY_OF_YEAR, -30)
-            "Year" -> calendar.add(Calendar.DAY_OF_YEAR, -365)
-            else -> calendar.add(Calendar.DAY_OF_YEAR, -7)
+
+        return when (timeframe) {
+            "Week" -> {
+                calendar.add(Calendar.DAY_OF_YEAR, -7)
+                Pair(calendar.timeInMillis, now)
+            }
+            "Month" -> {
+                calendar.set(Calendar.DAY_OF_MONTH, 1)
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+                Pair(calendar.timeInMillis, now)
+            }
+            "Year" -> {
+                calendar.set(Calendar.DAY_OF_YEAR, 1)
+                calendar.set(Calendar.HOUR_OF_DAY, 0)
+                calendar.set(Calendar.MINUTE, 0)
+                calendar.set(Calendar.SECOND, 0)
+                calendar.set(Calendar.MILLISECOND, 0)
+                Pair(calendar.timeInMillis, now)
+            }
+            else -> {
+                calendar.add(Calendar.DAY_OF_YEAR, -7)
+                Pair(calendar.timeInMillis, now)
+            }
         }
-        val from = calendar.timeInMillis
-        return Pair(from, to)
     }
 
-    private fun getPreviousTimeRange(from: Long, to: Long): Pair<Long, Long> {
-        val duration = to - from
-        return Pair(from - duration, from)
+    private fun getPreviousTimeRange(timeframe: String, from: Long, to: Long): Pair<Long, Long> {
+        val calendar = Calendar.getInstance()
+        return when (timeframe) {
+            "Month" -> {
+                calendar.timeInMillis = from
+                calendar.add(Calendar.MONTH, -1)
+                val prevFrom = calendar.timeInMillis
+                calendar.add(Calendar.MONTH, 1)
+                calendar.add(Calendar.MILLISECOND, -1)
+                Pair(prevFrom, calendar.timeInMillis)
+            }
+            "Year" -> {
+                calendar.timeInMillis = from
+                calendar.add(Calendar.YEAR, -1)
+                val prevFrom = calendar.timeInMillis
+                calendar.add(Calendar.YEAR, 1)
+                calendar.add(Calendar.MILLISECOND, -1)
+                Pair(prevFrom, calendar.timeInMillis)
+            }
+            else -> {
+                val duration = to - from
+                Pair(from - duration, from)
+            }
+        }
     }
 
     private fun calculateRealSpendBars(
